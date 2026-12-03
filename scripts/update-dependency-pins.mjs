@@ -10,6 +10,12 @@ import { fileURLToPath } from 'node:url';
 import { ROOT, key, loadCoverage } from './check-dependency-coverage.mjs';
 
 const GH = 'https://api.github.com';
+const AMD = 'https://stable.repo.amd.com';
+const AMD_INDEX = `${AMD}/rocm/core/whl-next/`;
+const AMD_ALIAS = `${AMD}/rocm/whl-next/`;
+const rocmProject = s => `rocm-sdk-${s.filename.slice(5, -4).replace(/^gfx/, 'device-gfx')}`;
+const rocmWheel = (project, v) => `${project.replaceAll('-', '_')}-${v}-py3-none-linux_x86_64.whl`;
+const rocmURL = (project, v, base = AMD_INDEX) => `${base}${project}/${rocmWheel(project, v)}`;
 const fail = (m) => { throw new Error(m); };
 const sha = (s) => /^[0-9a-f]{64}$/.test(s || '');
 const numeric = (v) => /^\d+(?:\.\d+)*$/.test(v || '');
@@ -67,6 +73,11 @@ function target(url, kind, redirected = false) {
       case 'github.com':
         if (kind !== 'download' || !/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/v?\d+(?:\.\d+)*\/[A-Za-z0-9_.-]+$/.test(p)) fail('unexpected GitHub release path');
         origin = 'https://github.com'; break;
+      case 'stable.repo.amd.com': {
+        const m = p.match(/^\/rocm\/core\/whl-next\/(rocm-sdk-(?:core|libraries|device-gfx[0-9a-f]+))\/(.*)$/);
+        if (!m || !((kind === 'text' && m[2] === '') || (kind === 'download' && /^\d+\.\d+\.\d+$/.test(m[2].split('-')[1] || '') && m[2] === rocmWheel(m[1], m[2].split('-')[1])))) fail('unexpected AMD wheel path');
+        origin = AMD; break;
+      }
       case 'files.pythonhosted.org':
         if (kind !== 'download' || !/^\/packages\/[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{60}\/[A-Za-z0-9_.-]+\.whl$/.test(p)) fail('unexpected PyPI wheel path');
         origin = 'https://files.pythonhosted.org'; break;
@@ -86,7 +97,7 @@ function openHTTPS(origin, options) {
 export function createIO(open = openHTTPS, token = process.env.GITHUB_TOKEN) {
   async function request(url, kind) {
     let next = target(url, kind);
-    const signal = AbortSignal.timeout(180_000);
+    const signal = AbortSignal.timeout(next.origin === AMD && kind === 'download' ? 900_000 : 180_000);
     for (let hop = 0; ; hop++) {
       const { origin, path } = next;
       const headers = { 'user-agent': 'FlatPark dependency-pins' };
@@ -185,17 +196,68 @@ async function node(d, io) {
     return candidate(`https://nodejs.org/dist/${v}/${name}`, v.slice(1), digest);
   });
 }
+// AMD's stable PEP 503 index lists core, libraries and device wheels as
+// separate projects, but the SDK must be upgraded as one versioned set.
+// Derive URLs from a fixed origin and exact project/filename, never from an
+// arbitrary href. The public whl-next alias redirects to core/whl-next.
+function rocmVersion(s, url) {
+  const project = rocmProject(s), v = basename(url).split('-')[1];
+  if (!/^\d+\.\d+\.\d+$/.test(v || '') || ![rocmURL(project, v), rocmURL(project, v, AMD_ALIAS)].includes(url)) fail(`unexpected current ROCm wheel: ${url}`);
+  return v;
+}
+function rocmIndex(html, project, series) {
+  const versions = new Map(), index = `${AMD_INDEX}${project}/`;
+  for (const [, attrs] of html.matchAll(/<a\b([^>]+)>/gi)) {
+    if (/\sdata-yanked(?:\s|=|$)/i.test(attrs)) continue;
+    const href = attrs.match(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    if (!href) continue;
+    let u;
+    try { u = new URL(href[1] ?? href[2], index); } catch { continue; }
+    const v = basename(u.href).split('-')[1];
+    if (!/^\d+\.\d+\.\d+$/.test(v || '') || !inSeries(v, series)) continue;
+    if (basename(u.href) !== rocmWheel(project, v)) continue;
+    const digest = u.hash ? u.hash.match(/^#sha256=([0-9a-f]{64})$/)?.[1] : undefined;
+    if (u.hash && !digest) fail(`${project}: invalid wheel hash`);
+    u.hash = '';
+    if (![rocmURL(project, v), rocmURL(project, v, AMD_ALIAS)].includes(u.href)) fail(`${project}: unexpected wheel URL`);
+    if (versions.has(v)) fail(`${project}: duplicate wheel for ${v}`);
+    versions.set(v, digest);
+  }
+  return versions;
+}
+async function rocm(d, app, io) {
+  const pins = app.blocks.get(`dependency:${d.id}`);
+  const current = d.sources.map(s => pins.find(p => key(p) === key(s)));
+  const old = current.map((p, i) => rocmVersion(d.sources[i], p.url));
+  if (new Set(old).size !== 1) fail(`${d.id}: mixed current ROCm versions`);
+  const indexes = [];
+  for (const s of d.sources) {
+    const project = rocmProject(s);
+    indexes.push(rocmIndex(await io.text(`${AMD_INDEX}${project}/`), project, d.series));
+  }
+  const v = [...indexes[0].keys()].filter(v => indexes.every(i => i.has(v))).sort((a,b) => compareVersions(b,a))[0];
+  if (!v) fail(`${d.id}: no complete stable ROCm wheel set in series ${d.series}`);
+  return d.sources.map((s, i) => {
+    const digest = indexes[i].get(v);
+    // Keep an existing alias URL when the version/hash did not move. This
+    // avoids re-downloading gigabytes just to canonicalize an unchanged pin.
+    if (v === old[i] && (!digest || digest === current[i].sha256)) return { url: current[i].url, version: v, sha256: digest };
+    return candidate(rocmURL(rocmProject(s), v), v, digest);
+  });
+}
 export async function resolveDependency(d, app, io = defaultIO) {
   switch (d.provider) {
     case 'github': return github(d, io);
     case 'pypi': return pypi(d, io);
     case 'node': return node(d, io);
+    case 'rocm': return rocm(d, app, io);
     default: fail(`unknown provider: ${d.provider}`);
   }
 }
 function currentVersion(d, p) {
   switch (d.provider) {
     case 'github': return releaseVersion(ghTag(p.url, d.repo));
+    case 'rocm': return rocmVersion(p, p.url);
     case 'pypi': {
       const name = basename(urlOn(p.url, 'files.pythonhosted.org')), prefix = `${d.project}-`;
       if (!name.startsWith(prefix) || !name.endsWith(d.wheelSuffix)) fail(`${d.id}: unexpected current wheel`);
@@ -218,6 +280,16 @@ export async function refresh({ root = ROOT, ids = [], dryRun = false, io = defa
     selected.add(matches[0]);
   }
   const changed = [], errors = [];
+  // The two ROCm apps share the same large wheel payloads. Cache successful
+  // index reads and streaming hashes within this run, not across runs.
+  const memo = fn => {
+    const cache = new Map();
+    return async url => {
+      if (!cache.has(url)) cache.set(url, await fn(url));
+      return cache.get(url);
+    };
+  };
+  const rocmIO = { text: memo(url => io.text(url)), download: memo(url => io.download(url)) };
   // Stage each app independently. If one dependency or architecture fails,
   // discard all staged changes for that app; unrelated apps can still update.
   for (const [id, app] of apps) {
@@ -226,22 +298,23 @@ export async function refresh({ root = ROOT, ids = [], dryRun = false, io = defa
     try {
       for (const d of config.filter(d => d.app === id && (!ids.length || selected.has(d)))) {
         const pins = app.blocks.get(`dependency:${d.id}`);
-        const next = await resolveDependency(d, app, io);
+        const providerIO = d.provider === 'rocm' ? rocmIO : io;
+        const next = await resolveDependency(d, app, providerIO);
         if (next.length !== d.sources.length || new Set(next.map(p => p.version)).size !== 1) fail(`${d.id}: inconsistent resolved architectures`);
         for (const [i, s] of d.sources.entries()) {
           const p = pins.find(p => key(p) === key(s)), n = next[i];
           const old = currentVersion(d, p);
           if (compareVersions(n.version, old) < 0) fail(`${d.id}: refusing downgrade ${old} -> ${n.version}`);
-          if (p.url === n.url && (!n.sha256 || p.sha256 === n.sha256) && (!n.size || Number(p.size) === n.size)) { messages.push(`${id}/${d.id}/${s.arch}: unchanged (${old})`); continue; }
+          if (p.url === n.url && (!n.sha256 || p.sha256 === n.sha256) && (!n.size || Number(p.size) === n.size)) { messages.push(`${id}/${d.id}/${s.filename}/${s.arch}: unchanged (${old})`); continue; }
           // Like update-pins.mjs, use GitHub's published digest and size when
           // both exist. The workflow's apply_extra gate downloads and checks
           // both pins on each architecture before a PR can be opened.
-          const actual = d.provider === 'github' && n.sha256 && n.size ? n : await io.download(n.url);
-          if (!sha(actual.sha256) || !Number.isSafeInteger(actual.size) || actual.size <= 0 || (n.sha256 && n.sha256 !== actual.sha256) || (n.size && n.size !== actual.size)) fail(`${d.id}/${s.arch}: payload checksum/size mismatch`);
+          const actual = d.provider === 'github' && n.sha256 && n.size ? n : await providerIO.download(n.url);
+          if (!sha(actual.sha256) || !Number.isSafeInteger(actual.size) || actual.size <= 0 || (n.sha256 && n.sha256 !== actual.sha256) || (n.size && n.size !== actual.size)) fail(`${d.id}/${s.filename}/${s.arch}: payload checksum/size mismatch`);
           for (const [k,v] of Object.entries({url:n.url,sha256:actual.sha256,size:actual.size})) {
             const i = p.fields[k]; lines[i] = lines[i].replace(new RegExp(`^(\\s*${k}:\\s*).*$`), (_, prefix) => `${prefix}${v}`);
           }
-          dirty = true; messages.push(`${id}/${d.id}/${s.arch}: ${p.url} -> ${n.url}`);
+          dirty = true; messages.push(`${id}/${d.id}/${s.filename}/${s.arch}: ${p.url} -> ${n.url}`);
         }
       }
     } catch (e) {

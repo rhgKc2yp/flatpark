@@ -1,0 +1,34 @@
+[
+  {
+    "id": "rocm-sdk",
+    "provider": "rocm",
+    "series": "10.0",
+    "sources": [
+      {"filename": "rocm-core.whl", "arch": "x86_64"},
+      {"filename": "rocm-libraries.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1010.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1011.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1012.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1030.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1031.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1032.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1033.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1034.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1035.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1036.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1100.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1101.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1102.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1103.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1150.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1151.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1152.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1200.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx1201.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx908.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx90a.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx942.whl", "arch": "x86_64"},
+      {"filename": "rocm-gfx950.whl", "arch": "x86_64"}
+    ]
+  }
+]

@@ -530,7 +530,7 @@ in `registry/<id>/dependencies.json`:
 ]
 ```
 
-There are three providers:
+There are four providers:
 
 - `github`: the newest non-prerelease release of `repo`. `asset` is the exact
   asset name; `{version}` stands for the tag without its `v`.
@@ -538,6 +538,12 @@ There are three providers:
   ending in `wheelSuffix` (`-cp312-cp312-win_amd64.whl`). `series` (`"2.2"`)
   keeps it on that release line.
 - `node`: the newest LTS release of Node.js `major`.
+- `rocm`: AMD's stable Linux x86_64 wheel index (`stable.repo.amd.com`).
+  Declare `series` (for example `"10.0"`) and one source per `rocm-core.whl`,
+  `rocm-libraries.whl` and `rocm-gfx*.whl` used by the app. A single block
+  selects the newest stable version common to all these wheels; it never mixes
+  SDK versions, downgrades, or crosses the configured minor release line.
+  A minor upgrade requires reviewing the application binary and its runtime ABI.
 
 `dependency-pins.yml` re-resolves them weekly. It unpacks every changed pin with
 the app's `apply_extra.sh` on each architecture, then opens a PR for a human to

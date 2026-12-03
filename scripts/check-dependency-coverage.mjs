@@ -108,15 +108,17 @@ export function loadCoverage(root = ROOT) {
       if (!Array.isArray(policies) || !policies.length) fail(`${dir.name}: dependency config must be a nonempty array`);
       for (const d of policies) {
         if (!d || typeof d !== 'object' || 'app' in d || !/^[a-z0-9-]+$/.test(d.id || '') || entries.has(d.id) || !Array.isArray(d.sources) || !d.sources.length) fail(`${dir.name}: invalid or duplicate dependency: ${d?.id}`);
-        if (!['github', 'pypi', 'node'].includes(d.provider)) fail(`${dir.name}/${d.id}: unknown provider`);
+        if (!['github', 'pypi', 'node', 'rocm'].includes(d.provider)) fail(`${dir.name}/${d.id}: unknown provider`);
         if (d.provider === 'github' && !isRepo(d.repo)) fail(`${d.id}: invalid GitHub repo`);
         if (d.provider === 'pypi' && (!isProject(d.project) || !/^-[\w.-]+\.whl$/.test(d.wheelSuffix || ''))) fail(`${d.id}: invalid wheel selector`);
-        if (d.series !== undefined && (d.provider !== 'pypi' || typeof d.series !== 'string' || !/^\d+(?:\.\d+)*$/.test(d.series))) fail(`${d.id}: invalid series`);
+        if (d.series !== undefined && (!['pypi', 'rocm'].includes(d.provider) || typeof d.series !== 'string' || !/^\d+(?:\.\d+)*$/.test(d.series))) fail(`${d.id}: invalid series`);
         if (d.provider === 'node' && (!Number.isInteger(d.major) || d.major < 1)) fail(`${d.id}: invalid major`);
+        if (d.provider === 'rocm' && (!/^\d+\.\d+$/.test(d.series || '') || !['rocm-core.whl', 'rocm-libraries.whl'].every(name => d.sources.some(s => s?.filename === name)) || !d.sources.some(s => /^rocm-gfx[0-9a-f]+\.whl$/.test(s?.filename || '')))) fail(`${d.id}: ROCm requires a major.minor series, core, libraries and device wheels`);
         const keys = new Set();
         for (const s of d.sources) {
           if (!s || !validName.test(s.filename || '') || !['x86_64', 'aarch64'].includes(s.arch) || keys.has(key(s))) fail(`${d.id}: invalid or duplicate source`);
           if (d.provider === 'github' && !/^[\w.{}-]+$/.test(s.asset || '')) fail(`${d.id}: invalid asset selector`);
+          if (d.provider === 'rocm' && (s.arch !== 'x86_64' || !/^rocm-(?:core|libraries|gfx[0-9a-f]+)\.whl$/.test(s.filename))) fail(`${d.id}: invalid ROCm wheel selector`);
           keys.add(key(s));
         }
         const entry = { ...d, app: dir.name };
@@ -124,6 +126,10 @@ export function loadCoverage(root = ROOT) {
       }
     }
     const parsed = parseManifest(text);
+    const rocm = [...entries.values()].filter(d => d.provider === 'rocm');
+    // Do not permit a second independent ROCm group or leave SDK wheels outside
+    // it: a coordinated update must cover every runtime and kernel wheel.
+    if (rocm.length && (rocm.length !== 1 || parsed.sources.some(p => /^rocm-(?:core|libraries|gfx[0-9a-f]+)\.whl$/.test(p.filename || '') && p.block !== `dependency:${rocm[0].id}`))) fail(`${dir.name}: all ROCm wheels must share one managed dependency block`);
     apps.set(dir.name, { ...parsed, path, text });
     for (const [block, pins] of parsed.blocks) {
       if (!block.startsWith('dependency:')) continue;

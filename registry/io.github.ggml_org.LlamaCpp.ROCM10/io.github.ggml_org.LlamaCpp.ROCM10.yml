@@ -37,7 +37,9 @@ modules:
         size: 274916227
       # END MANAGED EXTRA-DATA
       # AMD ROCm 10.0.0 runtime, matching upstream release CI.
-      # Fixed outside the managed block; include kernels for all 23 upstream GPU targets.
+      # Keep the runtime and all GPU kernels on one ROCm 10.0.x version.
+      # Both upstream binaries target ROCm 10.0; review minor upgrades manually.
+      # BEGIN MANAGED DEPENDENCY rocm-sdk
       - type: extra-data
         filename: rocm-core.whl
         only-arches: [x86_64]
@@ -188,6 +190,7 @@ modules:
         url: https://stable.repo.amd.com/rocm/whl-next/rocm-sdk-device-gfx1201/rocm_sdk_device_gfx1201-10.0.0-py3-none-linux_x86_64.whl
         sha256: 81856692c18e5d6ccce486193d0f4a54b368d2e84ff5a0811b644f6f788ed4b2
         size: 343803456
+      # END MANAGED DEPENDENCY
       - type: file
         path: apply_extra.sh
       - type: file

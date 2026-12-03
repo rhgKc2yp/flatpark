@@ -327,3 +327,109 @@ test('repository and project policies cannot encode traversal or another origin'
   }
   assert.equal(loadCoverage(root).config.length,5);
 });
+
+// ROCm is a coordinated SDK, not a collection of independently updatable
+// wheels. Use small offline fixtures with the same package layout as AMD.
+const amdIndex = 'https://stable.repo.amd.com/rocm/core/whl-next/';
+const amdAlias = 'https://stable.repo.amd.com/rocm/whl-next/';
+const amdProjects = ['rocm-sdk-core','rocm-sdk-libraries','rocm-sdk-device-gfx942'];
+const amdNames = ['rocm-core.whl','rocm-libraries.whl','rocm-gfx942.whl'];
+const amdWheel = (project,v) => `${project.replaceAll('-','_')}-${v}-py3-none-linux_x86_64.whl`;
+const amdLink = (project,v,attrs='',hash='') => `<a href="${amdWheel(project,v)}${hash}" ${attrs}>wheel</a>`;
+function amdFixture(t, ids = ['org.example.ROCm']) {
+  const root=mkdtempSync(join(tmpdir(),'rocm-pins-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  mkdirSync(join(root,'registry'));
+  for (const id of ids) {
+    const dir=join(root,'registry',id);
+    mkdirSync(dir);
+    writeFileSync(join(dir,'flatpark.yml'),`id: ${id}\nbuild:\n  manifest: ${id}.yml\n`);
+    writeFileSync(join(dir,'dependencies.json'),JSON.stringify([{id:'rocm-sdk',provider:'rocm',series:'10.0',sources:amdNames.map(filename=>({filename,arch:'x86_64'}))}]));
+    const pin=(filename,url)=>`      - type: extra-data\n        filename: ${filename}\n        only-arches: [x86_64]\n        url: ${url}\n        sha256: ${'c'.repeat(64)}\n        size: 4321\n`;
+    writeFileSync(manifest(root,id),`id: ${id}\nmodules:\n  - name: test\n    sources:\n      # BEGIN MANAGED EXTRA-DATA\n${pin('app.tar.gz','https://example.com/app.tar.gz')}      # END MANAGED EXTRA-DATA\n      # BEGIN MANAGED DEPENDENCY rocm-sdk\n${amdNames.map((name,i)=>pin(name,`${amdAlias}${amdProjects[i]}/${amdWheel(amdProjects[i],'10.0.0')}`)).join('')}      # END MANAGED DEPENDENCY\n`);
+  }
+  return root;
+}
+function amdMock(versions = ['10.0.0','10.0.1'], overrides = {}) {
+  return {
+    text: async url=>{
+      const p=amdProjects.find(p=>url===`${amdIndex}${p}/`);
+      assert.ok(p,url);
+      return (overrides[p] ?? versions).map(v=>amdLink(p,v)).join('\n');
+    },
+    download: async url=>{
+      assert.ok(amdProjects.some(p=>url===`${amdIndex}${p}/${amdWheel(p,'10.0.1')}`),url);
+      return {sha256:DIGEST,size:SIZE};
+    },
+  };
+}
+test('ROCm chooses the newest complete stable patch, excludes other series, Windows, prereleases and yanked wheels',async t=>{
+  const root=amdFixture(t),id='org.example.ROCm',path=manifest(root,id);
+  const base=amdMock(['10.0.0','10.0.1','10.0.2','10.1.0','11.0.0','10.0.9rc1'],{[amdProjects[2]]:['10.0.0','10.0.1','10.1.0']});
+  const io={...base,text:async url=>{
+    const p=amdProjects.find(p=>url===`${amdIndex}${p}/`);
+    return await base.text(url)+amdLink(p,'10.0.8','data-yanked="broken"')+`<a href="${amdWheel(p,'10.0.9').replace('linux_x86_64','win_amd64')}">Windows</a>`;
+  }};
+  const before=readFileSync(path,'utf8');
+  assert.deepEqual(await refresh({root,io,log:quiet,dryRun:true}),{changed:[id],errors:[]});
+  assert.equal(readFileSync(path,'utf8'),before);
+  assert.deepEqual(await refresh({root,io,log:quiet}),{changed:[id],errors:[]});
+  const after=parseManifest(readFileSync(path,'utf8'));
+  assert.deepEqual(after.blocks.get('EXTRA-DATA'),parseManifest(before).blocks.get('EXTRA-DATA'));
+  for (const p of after.blocks.get('dependency:rocm-sdk')) {
+    assert.match(p.url,/-10\.0\.1-py3-none-linux_x86_64\.whl$/);
+    assert.equal(p.sha256,DIGEST); assert.equal(p.size,String(SIZE));
+  }
+  const appUpdate=spawnSync(process.execPath,[join(ROOT,'scripts/update-pins.mjs'),path],{input:JSON.stringify({version:'999',sources:[{filename:'app.tar.gz',arch:'x86_64',url:'https://example.com/new.tar.gz',sha256:DIGEST,size:SIZE}]}),encoding:'utf8'});
+  assert.equal(appUpdate.status,0,appUpdate.stderr);
+  assert.deepEqual(parseManifest(readFileSync(path,'utf8')).blocks.get('dependency:rocm-sdk').map(p=>[p.url,p.sha256,p.size]),after.blocks.get('dependency:rocm-sdk').map(p=>[p.url,p.sha256,p.size]));
+  assert.deepEqual(await refresh({root,io:{...io,download:async()=>assert.fail('unchanged wheel must not download')},log:quiet}),{changed:[],errors:[]});
+});
+test('ROCm unchanged alias pins do not download; shared SDK hashes and indexes are reused across apps',async t=>{
+  const ids=['org.example.A','org.example.B'],root=amdFixture(t,ids);
+  assert.deepEqual(await refresh({root,io:{...amdMock(['10.0.0']),download:async()=>assert.fail('unchanged alias')},log:quiet}),{changed:[],errors:[]});
+  let downloads=0,indexes=0; const base=amdMock();
+  const io={text:async u=>{indexes++;return base.text(u);},download:async u=>{downloads++;return base.download(u);}};
+  assert.deepEqual(await refresh({root,io,log:quiet}),{changed:ids,errors:[]});
+  assert.equal(downloads,3); assert.equal(indexes,3);
+});
+test('ROCm incomplete, mixed, downgraded or failed wheel sets leave all pins intact',async t=>{
+  const root=amdFixture(t),id='org.example.ROCm',path=manifest(root,id),before=readFileSync(path,'utf8');
+  const base=amdMock();
+  for (const [io,pattern] of [
+    [amdMock(['10.0.1'],{[amdProjects[2]]:['10.0.2']}),/no complete stable/],
+    [{...base,download:async u=>{if(u.includes('device_gfx942'))throw new Error('download failed');return base.download(u);}},/download failed/],
+    [{...base,text:async u=>(await base.text(u)).replace('href="','href="https://evil.example/')},/unexpected wheel URL/],
+    [{...base,text:async u=>await base.text(u)+await base.text(u)},/duplicate wheel/],
+    [{...base,text:async u=>{const p=amdProjects.find(p=>u===`${amdIndex}${p}/`);return amdLink(p,'10.0.1','','#sha256='+'b'.repeat(64));}},/checksum\/size mismatch/],
+  ]) {
+    const result=await refresh({root,io,log:quiet});
+    assert.deepEqual(result.changed,[]); assert.match(result.errors[0],pattern); assert.equal(readFileSync(path,'utf8'),before);
+  }
+  const mixed=before.replace('rocm_sdk_core-10.0.0','rocm_sdk_core-10.0.1');
+  writeFileSync(path,mixed);
+  assert.match((await refresh({root,io:base,log:quiet})).errors[0],/mixed current/);
+  assert.equal(readFileSync(path,'utf8'),mixed);
+  const newer=before.replaceAll('-10.0.0-','-10.0.2-');
+  writeFileSync(path,newer);
+  assert.match((await refresh({root,io:base,log:quiet})).errors[0],/refusing downgrade/);
+  assert.equal(readFileSync(path,'utf8'),newer);
+});
+test('ROCm policy requires a complete explicitly scoped SDK group', t=>{
+  const root=amdFixture(t),path=join(root,'registry','org.example.ROCm','dependencies.json'),original=readFileSync(path,'utf8');
+  for (const edit of [d=>delete d.series,d=>d.series='10',d=>d.sources.shift(),d=>d.sources[2].filename='rocm-../evil.whl',d=>d.sources[2].arch='aarch64']) {
+    const entries=JSON.parse(original); edit(entries[0]); writeFileSync(path,JSON.stringify(entries));
+    assert.throws(()=>loadCoverage(root),/ROCm|invalid.*source/);
+  }
+});
+test('AMD transport admits only canonical SDK index and Linux wheel paths, no auth or redirects',async()=>{
+  const calls=[],io=createIO(async(origin,options)=>{calls.push({origin,...options});return response(200,[Buffer.from('wheel')]);},'secret');
+  const p=amdProjects[0],url=`${amdIndex}${p}/${amdWheel(p,'10.0.1')}`;
+  await io.text(`${amdIndex}${p}/`);
+  assert.deepEqual(await io.download(url),{sha256:createHash('sha256').update('wheel').digest('hex'),size:5});
+  for (const bad of [url.replace('stable.repo.amd.com','stable.repo.amd.com.evil.example'),url.replace('linux_x86_64','win_amd64'),url.replace('rocm_sdk_core','rocm_sdk_libraries'),url.replace('10.0.1','10.0.1rc1'),url+'?x=1',url.replace('/core/whl-next/','/whl-next/')]) await assert.rejects(io.download(bad),/unapproved|unexpected/);
+  await assert.rejects(io.text(`${amdIndex}other/`),/unexpected AMD/);
+  assert.equal(calls.length,2); assert.ok(calls.every(c=>c.origin==='https://stable.repo.amd.com'&&!c.headers.authorization));
+  const redirect=createIO(async()=>response(302,[],{location:'https://evil.example/wheel'}));
+  await assert.rejects(redirect.download(url),/unexpected upstream redirect/);
+});

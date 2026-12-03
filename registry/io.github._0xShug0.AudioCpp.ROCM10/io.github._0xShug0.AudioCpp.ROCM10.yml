@@ -32,7 +32,9 @@ modules:
         sha256: 72129097bf4286d93da359a179d590d5868f36ab81ac0373b516f79b20863717
         size: 709484525
       # END MANAGED EXTRA-DATA
-      # Fixed AMD ROCm 10.0.0 runtime and kernels for the upstream GPU targets.
+      # Keep the runtime and all GPU kernels on one ROCm 10.0.x version.
+      # Both upstream binaries target ROCm 10.0; review minor upgrades manually.
+      # BEGIN MANAGED DEPENDENCY rocm-sdk
       - type: extra-data
         filename: rocm-core.whl
         only-arches: [x86_64]
@@ -183,6 +185,7 @@ modules:
         url: https://stable.repo.amd.com/rocm/whl-next/rocm-sdk-device-gfx950/rocm_sdk_device_gfx950-10.0.0-py3-none-linux_x86_64.whl
         sha256: 01604bedb4acec867e7bbc18c4580ed15aa056fc6b151d976746a43305a8a09e
         size: 703892423
+      # END MANAGED DEPENDENCY
       - type: file
         path: apply_extra.sh
       - type: file
