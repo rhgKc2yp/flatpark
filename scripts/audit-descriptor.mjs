@@ -9,7 +9,7 @@
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, lstatSync, readdirSync, readlinkSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readManifestSources, sharedSources } from './manifest-sources.mjs';
@@ -455,40 +455,82 @@ for (const fa of finishArgs) {
   }
 }
 
-// A shared source is packaging code for each app that ships it. Feed those
-// files through the same checks as the files in the app directory.
+// Manifest paths select entries from the shared directory inventory. Only
+// paths supplied by the inventory reach the filesystem, including for links.
+const sharedRoot = fileURLToPath(new URL('../registry/_shared', import.meta.url));
+const sharedRefs = sharedSources(resolve(dir, manifestName), sources, resolve(dir, '../_shared'));
 const sharedFiles = new Map();
-const sharedDir = resolve(dir, '../_shared');
-for (const { path, directory } of sharedSources(join(dir, manifestName), sources, sharedDir)) {
-  try {
-    const target = realpathSync(path);
-    if (target !== sharedDir && !target.startsWith(sharedDir + sep)) {
-      fail(`shared source points outside registry/_shared: ${relative(dir, path)}`);
-      continue;
+
+function sharedInventory() {
+  const root = lstatSync(sharedRoot);
+  if (!root.isDirectory() || !lstatSync(dirname(sharedRoot)).isDirectory()) {
+    throw new Error('registry/_shared must be a directory in this checkout');
+  }
+  const entries = new Map([[sharedRoot, { path: sharedRoot, entry: root }]]);
+  for (const entry of readdirSync(sharedRoot, { recursive: true, withFileTypes: true })) {
+    const path = join(entry.parentPath, entry.name);
+    entries.set(path, { path, entry });
+  }
+  return entries;
+}
+
+function resolveSharedEntry(entries, requested) {
+  const visited = new Set();
+  while (requested === sharedRoot || requested.startsWith(sharedRoot + sep)) {
+    const found = entries.get(requested);
+    if (found && !found.entry.isSymbolicLink()) return found;
+
+    let linkPath = requested;
+    while (linkPath !== sharedRoot && !entries.get(linkPath)?.entry.isSymbolicLink()) {
+      linkPath = dirname(linkPath);
     }
-    const files = directory
-      ? readdirSync(target, { recursive: true, withFileTypes: true })
-          .filter((entry) => entry.isFile())
-          .map((entry) => join(entry.parentPath, entry.name))
-      : [target];
-    for (const source of files) {
-      if (statSync(source).isFile()) sharedFiles.set(relative(dir, source), readText(source));
+    const link = entries.get(linkPath);
+    if (!link.entry.isSymbolicLink() || visited.has(link.path)) return null;
+    visited.add(link.path);
+    requested = resolve(dirname(link.path), readlinkSync(link.path), relative(link.path, requested));
+  }
+  return null;
+}
+
+if (sharedRefs.length) {
+  // An audit of an external descriptor must not borrow this checkout's files.
+  let entries;
+  if (resolve(dir, '../_shared') === sharedRoot) {
+    try { entries = sharedInventory(); } catch { /* report the unavailable sources below */ }
+  }
+  for (const { path, directory } of sharedRefs) {
+    const name = relative(dir, path);
+    try {
+      const target = entries ? resolveSharedEntry(entries, path) : null;
+      if (!target || (directory ? !target.entry.isDirectory() : !target.entry.isFile())) {
+        fail(`shared source is missing or points outside registry/_shared: ${name}`);
+        continue;
+      }
+      if (!directory) {
+        sharedFiles.set(name, readText(target.path));
+        continue;
+      }
+      for (const child of entries.values()) {
+        if (child.entry.isFile() && child.path.startsWith(target.path + sep)) {
+          sharedFiles.set(join(name, relative(target.path, child.path)), readText(child.path));
+        }
+      }
+    } catch {
+      fail(`cannot read shared source ${name}`);
     }
-  } catch {
-    fail(`cannot read shared source ${relative(dir, path)}`);
   }
 }
-const packagingFiles = [...sharedFiles.keys()];
-try { packagingFiles.unshift(...readdirSync(dir)); } catch { /* ignore */ }
-const readPackagingFile = (name) => sharedFiles.get(name) ?? readText(join(dir, name));
 
 // G3 — runtime fetch-and-exec (warn only; vendor self-updaters surface here too).
 const FETCH = [/\bnpm install\b/, /\bpip install\b/, /\bpip3 install\b/, /curl[^\n]*\|\s*sh\b/, /wget[^\n]*\|\s*sh\b/];
 const scan = [...buildCommands];
+for (const [name, text] of sharedFiles) {
+  if (/\.sh$/.test(name) || /wrapper$/.test(name)) scan.push(text);
+}
 try {
-  for (const f of packagingFiles) {
+  for (const f of readdirSync(dir)) {
     if (/\.sh$/.test(f) || /wrapper$/.test(f)) {
-      try { scan.push(readPackagingFile(f)); } catch { /* ignore */ }
+      try { scan.push(readText(join(dir, f))); } catch { /* ignore */ }
     }
   }
 } catch { /* ignore */ }
@@ -505,11 +547,16 @@ for (const text of scan) {
 // sources, without comments, the descriptor, the resolver and display files.
 let code = '';
 let hasC = false;
+for (const [name, text] of sharedFiles) {
+  if (/\.(xml|png|svg|desktop|md)$/.test(name)) continue;
+  if (/\.c$/.test(name)) hasC = true;
+  code += '\n' + codeOnly(text);
+}
 try {
-  for (const f of packagingFiles) {
+  for (const f of readdirSync(dir)) {
     if (/\.(xml|png|svg|desktop|md)$/.test(f) || f === 'flatpark.yml' || f === 'resolve-update.sh') continue;
     if (/\.c$/.test(f)) hasC = true;
-    try { code += '\n' + codeOnly(readPackagingFile(f)); } catch { /* ignore */ }
+    try { code += '\n' + codeOnly(readText(join(dir, f))); } catch { /* ignore */ }
   }
 } catch { /* ignore */ }
 const PACKAGING_KINDS = new Set([
@@ -545,24 +592,35 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
 // if/case stay in the script; only top-level literal assignments are checked.
 {
   const LIST_VARS = new Set(['PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD']);
+  function checkFixedExports(f, text) {
+    if (!text.startsWith('#!')) return;
+    text.split('\n').forEach((line, i) => {
+      const match = /^export ([A-Za-z_]\w*)=(.*)$/.exec(line);
+      if (!match || LIST_VARS.has(match[1])) return;
+      const [, variable, assignment] = match;
+      let value = assignment.trim();
+      if (value.length >= 2 && value[0] === value.at(-1) && `"'`.includes(value[0])) {
+        value = value.slice(1, -1);
+      }
+      const fallback = /^\$\{([A-Za-z_]\w*):?-([^}$`]*)\}$/.exec(value);
+      const fixedDefault = fallback?.[1] === variable ? fallback[2] : undefined;
+      if (fixedDefault !== undefined || !/[$`\\]/.test(value)) {
+        fail(`${f}:${i + 1}: ${variable} has a fixed value; set it in finish-args as --env=${variable}=${fixedDefault ?? value} (docs/packagers/basics.md#environment-variables-go-in-the-manifest)`);
+      }
+    });
+  }
   try {
-    for (const f of packagingFiles) {
-      if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || basename(f) === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
+    for (const f of readdirSync(dir)) {
+      if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || f === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
       let text;
-      try { text = readPackagingFile(f); } catch { continue; }
-      if (!text.startsWith('#!')) continue;
-      text.split('\n').forEach((line, i) => {
-        const m = /^export ([A-Za-z_]\w*)=(.*)$/.exec(line);
-        if (!m || LIST_VARS.has(m[1])) return;
-        let v = m[2].trim();
-        if (v.length >= 2 && v[0] === v.at(-1) && `"'`.includes(v[0])) v = v.slice(1, -1);
-        const dflt = new RegExp(`^\\$\\{${m[1]}:?-([^}$\`]*)\\}$`).exec(v);
-        if (dflt || !/[$`\\]/.test(v)) {
-          fail(`${f}:${i + 1}: ${m[1]} has a fixed value; set it in finish-args as --env=${m[1]}=${dflt ? dflt[1] : v} (docs/packagers/basics.md#environment-variables-go-in-the-manifest)`);
-        }
-      });
+      try { text = readText(join(dir, f)); } catch { continue; }
+      checkFixedExports(f, text);
     }
   } catch { /* ignore */ }
+  for (const [name, text] of sharedFiles) {
+    if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(name) || basename(name) === 'apply_extra.sh') continue;
+    checkFixedExports(name, text);
+  }
 }
 
 // G7 — flatpark-spawn runs the commands an app's tools call on the host, as

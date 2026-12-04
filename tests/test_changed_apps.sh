@@ -131,6 +131,19 @@ if out="$(node "$tmp/scripts/audit-descriptor.mjs" "$tmp/registry/$openidea/flat
 fi
 [[ "$out" == *"TEST_FIXED_VALUE has a fixed value"* && "$out" != *"UNPACK_MODE has a fixed value"* ]]
 
+# A link outside the shared inventory must fail without scanning its target.
+outside="$tmp/outside.sh"
+link="$tmp/registry/_shared/sdk-launcher-link.sh"
+printf '#!/bin/sh\nexport OUTSIDE_MARKER=1\n' > "$outside"
+ln -sfn "$outside" "$link"
+if out="$(node "$tmp/scripts/audit-descriptor.mjs" "$tmp/registry/$openidea/flatpark.yml" 2>&1)"; then
+    echo "FAIL: a shared source outside registry/_shared should be rejected"
+    exit 1
+fi
+[[ "$out" == *"shared source is missing or points outside registry/_shared: ../_shared/sdk-launcher-link.sh"* ]]
+[[ "$out" != *"OUTSIDE_MARKER"* ]]
+ln -sfn sdk-extension-launcher.sh "$link"
+
 # Compare the same two refs after both a dirty edit and a later commit
 # remove the consumer from the checkout.
 sed -i '/^  - sources:/,$d' "$manifest"

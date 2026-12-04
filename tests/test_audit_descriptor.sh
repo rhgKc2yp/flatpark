@@ -184,6 +184,12 @@ sed -i 's/^export WEBKIT_DISABLE_DMABUF_RENDERER=1$/export FOO="${FOO:-bar}"/' "
 out="$($AUDIT "$ev/flatpark.yml" 2>&1)"; rc=$?
 assert_eq "$rc" "1"
 printf '%s' "$out" | grep -qF -- "--env=FOO=bar" || { echo "FAIL: \${VAR:-default} wrapper export not reported"; exit 1; }
+sed -i 's/^export FOO=.*$/export FOO="${OTHER:-bar}"/' "$ev/app-wrapper"
+if ! out="$($AUDIT "$ev/flatpark.yml" 2>&1)"; then
+  printf '%s\n' "$out"
+  echo "FAIL: a fallback for a different variable was reported as fixed"
+  exit 1
+fi
 rm -rf "$ev"
 
 # Regression: every shipping registry app must pass (no hard fail)

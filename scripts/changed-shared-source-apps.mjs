@@ -1,17 +1,19 @@
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { manifestName, readManifestSources, sharedSources } from './manifest-sources.mjs';
 
-const [root, head] = process.argv.slice(2);
+const [head] = process.argv.slice(2);
+const root = fileURLToPath(new URL('..', import.meta.url));
 const git = promisify(execFile);
 const gitOptions = { cwd: root, maxBuffer: 32 * 1024 * 1024 };
 const changed = new Set(readFileSync(0, 'utf8').split('\0').filter(Boolean)
   .map((path) => resolve(root, path)));
 const shared = join(root, 'registry/_shared');
 
-const { stdout: tree } = await git('git', ['ls-tree', '-r', '-z', head, '--', 'registry/'], gitOptions);
+const { stdout: tree } = await git('git', ['ls-tree', '-r', '-z', '--end-of-options', head, '--', 'registry/'], gitOptions);
 const descriptors = [];
 const blobs = new Map();
 const links = new Map();
