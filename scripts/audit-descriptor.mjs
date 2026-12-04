@@ -9,9 +9,10 @@
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, lstatSync, readdirSync, readlinkSync, statSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readManifestSources, sharedSources } from './manifest-sources.mjs';
 import { readManifestHead } from './read-extension-points.mjs';
 import { SECTION_MAP } from './catalog-sections.mjs';
 import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
@@ -263,7 +264,7 @@ if (updateCommand && /^\.\/[A-Za-z0-9._-]+$/.test(updateCommand)) {
 // --- manifest: finish-args, sources, build-commands
 const dir = dirname(file);
 const finishArgs = [];
-const sources = []; // [{ type, keys }]
+let sources = [];
 const buildCommands = [];
 if (manifestName) {
   let manifestText = '';
@@ -273,55 +274,25 @@ if (manifestName) {
     fail(`cannot read manifest ${manifestName}`);
   }
   if (manifestText) {
-    let block = null; // 'finish' | 'build' | 'sources'
+    sources = readManifestSources(manifestText);
+    let block = null;
     let blockIndent = -1;
-    let cur = null; // current source
-    let curIndent = -1;
-    let srcItemIndent = -1; // indent of a `- ` source item within the current sources block
     for (const raw of manifestText.split('\n')) {
       if (!raw.trim() || /^\s*#/.test(raw)) continue;
       const ind = indentOf(raw);
       const s = raw.trim();
 
-      if (block !== null && ind <= blockIndent) { block = null; cur = null; srcItemIndent = -1; }
+      if (block !== null && ind <= blockIndent) block = null;
 
       const hdr = s.match(/^(finish-args|build-commands|sources):\s*(.*)$/);
       if (hdr && (hdr[2].trim() === '' || hdr[2].trim() === '[]')) {
-        block = hdr[1] === 'finish-args' ? 'finish' : hdr[1] === 'build-commands' ? 'build' : 'sources';
+        block = hdr[1];
         blockIndent = ind;
-        cur = null;
-        srcItemIndent = -1;
         continue;
       }
 
-      if (block === 'finish' && s.startsWith('- ')) { finishArgs.push(unquote(s.slice(2))); continue; }
-      if (block === 'build' && s.startsWith('- ')) { buildCommands.push(unquote(s.slice(2))); continue; }
-      if (block === 'sources') {
-        if (s.startsWith('- ')) {
-          if (srcItemIndent === -1) srcItemIndent = ind;
-          // Only a `- ` at the source-item indent starts a new source; a deeper
-          // `- ` is a nested list value (e.g. a mirror-urls entry).
-          if (ind === srcItemIndent) {
-            cur = { type: '', keys: {} };
-            curIndent = ind;
-            sources.push(cur);
-            const li = s.slice(2).match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-            if (li) {
-              cur.keys[li[1]] = unquote(li[2]);
-              if (li[1] === 'type') cur.type = unquote(li[2]);
-            }
-          }
-          continue;
-        }
-        if (cur && ind > curIndent) {
-          const kv = s.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-          if (kv) {
-            cur.keys[kv[1]] = unquote(kv[2]);
-            if (kv[1] === 'type') cur.type = unquote(kv[2]);
-          }
-          continue;
-        }
-      }
+      if (block === 'finish-args' && s.startsWith('- ')) finishArgs.push(unquote(s.slice(2)));
+      if (block === 'build-commands' && s.startsWith('- ')) buildCommands.push(unquote(s.slice(2)));
     }
   }
 }
@@ -484,9 +455,78 @@ for (const fa of finishArgs) {
   }
 }
 
+// Manifest paths select entries from the shared directory inventory. Only
+// paths supplied by the inventory reach the filesystem, including for links.
+const sharedRoot = fileURLToPath(new URL('../registry/_shared', import.meta.url));
+const sharedRefs = sharedSources(resolve(dir, manifestName), sources, resolve(dir, '../_shared'));
+const sharedFiles = new Map();
+
+function sharedInventory() {
+  const root = lstatSync(sharedRoot);
+  if (!root.isDirectory() || !lstatSync(dirname(sharedRoot)).isDirectory()) {
+    throw new Error('registry/_shared must be a directory in this checkout');
+  }
+  const entries = new Map([[sharedRoot, { path: sharedRoot, entry: root }]]);
+  for (const entry of readdirSync(sharedRoot, { recursive: true, withFileTypes: true })) {
+    const path = join(entry.parentPath, entry.name);
+    entries.set(path, { path, entry });
+  }
+  return entries;
+}
+
+function resolveSharedEntry(entries, requested) {
+  const visited = new Set();
+  while (requested === sharedRoot || requested.startsWith(sharedRoot + sep)) {
+    const found = entries.get(requested);
+    if (found && !found.entry.isSymbolicLink()) return found;
+
+    let linkPath = requested;
+    while (linkPath !== sharedRoot && !entries.get(linkPath)?.entry.isSymbolicLink()) {
+      linkPath = dirname(linkPath);
+    }
+    const link = entries.get(linkPath);
+    if (!link.entry.isSymbolicLink() || visited.has(link.path)) return null;
+    visited.add(link.path);
+    requested = resolve(dirname(link.path), readlinkSync(link.path), relative(link.path, requested));
+  }
+  return null;
+}
+
+if (sharedRefs.length) {
+  // An audit of an external descriptor must not borrow this checkout's files.
+  let entries;
+  if (resolve(dir, '../_shared') === sharedRoot) {
+    try { entries = sharedInventory(); } catch { /* report the unavailable sources below */ }
+  }
+  for (const { path, directory } of sharedRefs) {
+    const name = relative(dir, path);
+    try {
+      const target = entries ? resolveSharedEntry(entries, path) : null;
+      if (!target || (directory ? !target.entry.isDirectory() : !target.entry.isFile())) {
+        fail(`shared source is missing or points outside registry/_shared: ${name}`);
+        continue;
+      }
+      if (!directory) {
+        sharedFiles.set(name, readText(target.path));
+        continue;
+      }
+      for (const child of entries.values()) {
+        if (child.entry.isFile() && child.path.startsWith(target.path + sep)) {
+          sharedFiles.set(join(name, relative(target.path, child.path)), readText(child.path));
+        }
+      }
+    } catch {
+      fail(`cannot read shared source ${name}`);
+    }
+  }
+}
+
 // G3 — runtime fetch-and-exec (warn only; vendor self-updaters surface here too).
 const FETCH = [/\bnpm install\b/, /\bpip install\b/, /\bpip3 install\b/, /curl[^\n]*\|\s*sh\b/, /wget[^\n]*\|\s*sh\b/];
 const scan = [...buildCommands];
+for (const [name, text] of sharedFiles) {
+  if (/\.sh$/.test(name) || /wrapper$/.test(name)) scan.push(text);
+}
 try {
   for (const f of readdirSync(dir)) {
     if (/\.sh$/.test(f) || /wrapper$/.test(f)) {
@@ -507,6 +547,11 @@ for (const text of scan) {
 // sources, without comments, the descriptor, the resolver and display files.
 let code = '';
 let hasC = false;
+for (const [name, text] of sharedFiles) {
+  if (/\.(xml|png|svg|desktop|md)$/.test(name)) continue;
+  if (/\.c$/.test(name)) hasC = true;
+  code += '\n' + codeOnly(text);
+}
 try {
   for (const f of readdirSync(dir)) {
     if (/\.(xml|png|svg|desktop|md)$/.test(f) || f === 'flatpark.yml' || f === 'resolve-update.sh') continue;
@@ -547,24 +592,35 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
 // if/case stay in the script; only top-level literal assignments are checked.
 {
   const LIST_VARS = new Set(['PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD']);
+  function checkFixedExports(f, text) {
+    if (!text.startsWith('#!')) return;
+    text.split('\n').forEach((line, i) => {
+      const match = /^export ([A-Za-z_]\w*)=(.*)$/.exec(line);
+      if (!match || LIST_VARS.has(match[1])) return;
+      const [, variable, assignment] = match;
+      let value = assignment.trim();
+      if (value.length >= 2 && value[0] === value.at(-1) && `"'`.includes(value[0])) {
+        value = value.slice(1, -1);
+      }
+      const fallback = /^\$\{([A-Za-z_]\w*):?-([^}$`]*)\}$/.exec(value);
+      const fixedDefault = fallback?.[1] === variable ? fallback[2] : undefined;
+      if (fixedDefault !== undefined || !/[$`\\]/.test(value)) {
+        fail(`${f}:${i + 1}: ${variable} has a fixed value; set it in finish-args as --env=${variable}=${fixedDefault ?? value} (docs/packagers/basics.md#environment-variables-go-in-the-manifest)`);
+      }
+    });
+  }
   try {
     for (const f of readdirSync(dir)) {
       if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || f === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
       let text;
       try { text = readText(join(dir, f)); } catch { continue; }
-      if (!text.startsWith('#!')) continue;
-      text.split('\n').forEach((line, i) => {
-        const m = /^export ([A-Za-z_]\w*)=(.*)$/.exec(line);
-        if (!m || LIST_VARS.has(m[1])) return;
-        let v = m[2].trim();
-        if (v.length >= 2 && v[0] === v.at(-1) && `"'`.includes(v[0])) v = v.slice(1, -1);
-        const dflt = new RegExp(`^\\$\\{${m[1]}:?-([^}$\`]*)\\}$`).exec(v);
-        if (dflt || !/[$`\\]/.test(v)) {
-          fail(`${f}:${i + 1}: ${m[1]} has a fixed value; set it in finish-args as --env=${m[1]}=${dflt ? dflt[1] : v} (docs/packagers/basics.md#environment-variables-go-in-the-manifest)`);
-        }
-      });
+      checkFixedExports(f, text);
     }
   } catch { /* ignore */ }
+  for (const [name, text] of sharedFiles) {
+    if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(name) || basename(name) === 'apply_extra.sh') continue;
+    checkFixedExports(name, text);
+  }
 }
 
 // G7 — flatpark-spawn runs the commands an app's tools call on the host, as

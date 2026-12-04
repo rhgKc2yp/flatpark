@@ -23,6 +23,7 @@
 # An extension builds for its parent's runtime, so a parent that moves runtime
 # or leaves the registry lists its extensions too: the build and the audit then
 # catch one left behind.
+# A changed shared source rebuilds each app whose manifest references it.
 # Usage: changed-apps.sh [--any-change] <base-ref> [head-ref]
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$ROOT/scripts/lib/common.sh"
@@ -48,10 +49,19 @@ build_view() {
             inb && NF && $1 !~ /^#/ { print }'
 }
 
+shared_apps=""
+if ! git -C "$ROOT" diff --quiet "$base" "$head" -- registry/_shared/; then
+    need node
+    shared_apps="$(git -C "$ROOT" diff --name-only --no-renames -z "$base" "$head" -- registry/_shared/ \
+        | node "$ROOT/scripts/changed-shared-source-apps.mjs" "$head")"
+fi
+
+direct_apps="$(
 git -C "$ROOT" diff --name-only "$base" "$head" -- registry/ \
     | sed -nE 's#^registry/([^/]+)/.*#\1#p' \
     | sort -u \
     | while IFS= read -r id; do
+        [ "$id" != "_shared" ] || continue
         if [ ! -f "$REGISTRY_DIR/$id/flatpark.yml" ] || runtime_moved "$id" "$base" "$head"; then
             extensions_of "$id"
         fi
@@ -75,5 +85,6 @@ git -C "$ROOT" diff --name-only "$base" "$head" -- registry/ \
         if [ "$(build_view "$base" "$id")" != "$(build_view "$head" "$id")" ]; then
             printf '%s\n' "$id"
         fi
-      done \
-    | awk '!seen[$0]++'
+      done
+)"
+printf '%s\n' "$direct_apps" "$shared_apps" | awk 'NF && !seen[$0]++'
