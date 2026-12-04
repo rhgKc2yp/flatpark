@@ -97,4 +97,45 @@ g rm -q "$launcher"
 snap launcher-deleted
 assert_eq "$("$tmp/scripts/changed-apps.sh" HEAD^ HEAD)" "$openidea"
 
+# A module may put its sources first. The launcher path comes through a
+# symlink, and the shared unpacker may set a fixed environment value.
+sed -i '/^      - type: file$/{N;/\n        path: .*sdk-extension-launcher\.sh/d;}' "$manifest"
+sed -i '/^      - install -Dm755 sdk-extension-launcher.sh /d;
+    s|^        path: apply_extra.sh$|        path: ../_shared/apply_extra.sh|' "$manifest"
+cat >> "$manifest" <<'EOF'
+  - sources:
+      - type: file
+        path: ../_shared/sdk-launcher-link.sh
+    name: sdk-launcher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 sdk-launcher-link.sh /app/bin/flatpark-sdk-extension-launcher
+EOF
+mkdir -p "$(dirname "$launcher")"
+cp "$ROOT/registry/_shared/sdk-extension-launcher.sh" "$launcher"
+ln -s sdk-extension-launcher.sh "$(dirname "$launcher")/sdk-launcher-link.sh"
+printf '#!/bin/sh\nexport UNPACK_MODE=offline\n' > "$(dirname "$launcher")/apply_extra.sh"
+g add registry
+snap shared-source-layout
+base="$(g rev-parse HEAD)"
+node "$tmp/scripts/audit-descriptor.mjs" "$tmp/registry/$openidea/flatpark.yml"
+
+printf '\nexport TEST_FIXED_VALUE=1\n' >> "$launcher"
+snap shared-target-only
+target_head="$(g rev-parse HEAD)"
+assert_eq "$(changed)" "$openidea"
+assert_eq "$("$tmp/scripts/changed-apps.sh" --any-change "$base" HEAD)" "$openidea"
+if out="$(node "$tmp/scripts/audit-descriptor.mjs" "$tmp/registry/$openidea/flatpark.yml" 2>&1)"; then
+    echo "FAIL: a launcher in a sources-first module should be audited"
+    exit 1
+fi
+[[ "$out" == *"TEST_FIXED_VALUE has a fixed value"* && "$out" != *"UNPACK_MODE has a fixed value"* ]]
+
+# Compare the same two refs after both a dirty edit and a later commit
+# remove the consumer from the checkout.
+sed -i '/^  - sources:/,$d' "$manifest"
+assert_eq "$(changed)" "$openidea"
+snap drop-consumer-reference
+assert_eq "$("$tmp/scripts/changed-apps.sh" "$base" "$target_head")" "$openidea"
+
 echo "test_changed_apps: PASS"

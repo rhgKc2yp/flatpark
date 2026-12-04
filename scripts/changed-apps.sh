@@ -53,7 +53,7 @@ shared_apps=""
 if ! git -C "$ROOT" diff --quiet "$base" "$head" -- registry/_shared/; then
     need node
     shared_apps="$(git -C "$ROOT" diff --name-only --no-renames -z "$base" "$head" -- registry/_shared/ \
-        | node "$ROOT/scripts/changed-shared-source-apps.mjs" "$ROOT" "$REGISTRY_DIR")"
+        | node "$ROOT/scripts/changed-shared-source-apps.mjs" "$ROOT" "$head")"
 fi
 
 direct_apps="$(

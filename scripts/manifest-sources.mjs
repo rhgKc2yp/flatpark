@@ -44,9 +44,9 @@ export function readManifestSources(text) {
     if (indent < blockIndent || (indent === blockIndent && !item)) {
       blockIndent = -1;
     }
-    const header = /^sources:\s*(.*)$/.exec(line);
+    const header = /^sources:\s*(.*)$/.exec(item ? line.slice(item[0].length) : line);
     if (blockIndent === -1 && header && yamlScalar(header[1]) === '') {
-      blockIndent = indent;
+      blockIndent = indent + (item?.[0].length ?? 0);
       itemIndent = -1;
       continue;
     }

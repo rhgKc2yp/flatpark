@@ -10,7 +10,7 @@
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readManifestSources, sharedSources } from './manifest-sources.mjs';
 import { readManifestHead } from './read-extension-points.mjs';
@@ -547,7 +547,7 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
   const LIST_VARS = new Set(['PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD']);
   try {
     for (const f of packagingFiles) {
-      if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || f === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
+      if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || basename(f) === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
       let text;
       try { text = readPackagingFile(f); } catch { continue; }
       if (!text.startsWith('#!')) continue;
