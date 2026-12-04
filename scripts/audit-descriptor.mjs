@@ -9,9 +9,10 @@
 // Exit 0 = no hard failures (warnings allowed); exit 1 = hard failure(s).
 // Hard failures print `FAIL: ...`; advisory findings print `WARN: ...`.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readManifestSources, sharedSources } from './manifest-sources.mjs';
 import { readManifestHead } from './read-extension-points.mjs';
 import { SECTION_MAP } from './catalog-sections.mjs';
 import { SPAWN_DIRECTORY, SPAWN_DOCS, SPAWN_ID, SPAWN_VERSION, grantsSpawn, linksCommand } from './flatpark-spawn.mjs';
@@ -263,7 +264,7 @@ if (updateCommand && /^\.\/[A-Za-z0-9._-]+$/.test(updateCommand)) {
 // --- manifest: finish-args, sources, build-commands
 const dir = dirname(file);
 const finishArgs = [];
-const sources = []; // [{ type, keys }]
+let sources = [];
 const buildCommands = [];
 if (manifestName) {
   let manifestText = '';
@@ -273,55 +274,25 @@ if (manifestName) {
     fail(`cannot read manifest ${manifestName}`);
   }
   if (manifestText) {
-    let block = null; // 'finish' | 'build' | 'sources'
+    sources = readManifestSources(manifestText);
+    let block = null;
     let blockIndent = -1;
-    let cur = null; // current source
-    let curIndent = -1;
-    let srcItemIndent = -1; // indent of a `- ` source item within the current sources block
     for (const raw of manifestText.split('\n')) {
       if (!raw.trim() || /^\s*#/.test(raw)) continue;
       const ind = indentOf(raw);
       const s = raw.trim();
 
-      if (block !== null && ind <= blockIndent) { block = null; cur = null; srcItemIndent = -1; }
+      if (block !== null && ind <= blockIndent) block = null;
 
       const hdr = s.match(/^(finish-args|build-commands|sources):\s*(.*)$/);
       if (hdr && (hdr[2].trim() === '' || hdr[2].trim() === '[]')) {
-        block = hdr[1] === 'finish-args' ? 'finish' : hdr[1] === 'build-commands' ? 'build' : 'sources';
+        block = hdr[1];
         blockIndent = ind;
-        cur = null;
-        srcItemIndent = -1;
         continue;
       }
 
-      if (block === 'finish' && s.startsWith('- ')) { finishArgs.push(unquote(s.slice(2))); continue; }
-      if (block === 'build' && s.startsWith('- ')) { buildCommands.push(unquote(s.slice(2))); continue; }
-      if (block === 'sources') {
-        if (s.startsWith('- ')) {
-          if (srcItemIndent === -1) srcItemIndent = ind;
-          // Only a `- ` at the source-item indent starts a new source; a deeper
-          // `- ` is a nested list value (e.g. a mirror-urls entry).
-          if (ind === srcItemIndent) {
-            cur = { type: '', keys: {} };
-            curIndent = ind;
-            sources.push(cur);
-            const li = s.slice(2).match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-            if (li) {
-              cur.keys[li[1]] = unquote(li[2]);
-              if (li[1] === 'type') cur.type = unquote(li[2]);
-            }
-          }
-          continue;
-        }
-        if (cur && ind > curIndent) {
-          const kv = s.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-          if (kv) {
-            cur.keys[kv[1]] = unquote(kv[2]);
-            if (kv[1] === 'type') cur.type = unquote(kv[2]);
-          }
-          continue;
-        }
-      }
+      if (block === 'finish-args' && s.startsWith('- ')) finishArgs.push(unquote(s.slice(2)));
+      if (block === 'build-commands' && s.startsWith('- ')) buildCommands.push(unquote(s.slice(2)));
     }
   }
 }
@@ -484,13 +455,40 @@ for (const fa of finishArgs) {
   }
 }
 
+// A shared source is packaging code for each app that ships it. Feed those
+// files through the same checks as the files in the app directory.
+const sharedFiles = new Map();
+const sharedDir = resolve(dir, '../_shared');
+for (const { path, directory } of sharedSources(join(dir, manifestName), sources, sharedDir)) {
+  try {
+    const target = realpathSync(path);
+    if (target !== sharedDir && !target.startsWith(sharedDir + sep)) {
+      fail(`shared source points outside registry/_shared: ${relative(dir, path)}`);
+      continue;
+    }
+    const files = directory
+      ? readdirSync(target, { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => join(entry.parentPath, entry.name))
+      : [target];
+    for (const source of files) {
+      if (statSync(source).isFile()) sharedFiles.set(relative(dir, source), readText(source));
+    }
+  } catch {
+    fail(`cannot read shared source ${relative(dir, path)}`);
+  }
+}
+const packagingFiles = [...sharedFiles.keys()];
+try { packagingFiles.unshift(...readdirSync(dir)); } catch { /* ignore */ }
+const readPackagingFile = (name) => sharedFiles.get(name) ?? readText(join(dir, name));
+
 // G3 — runtime fetch-and-exec (warn only; vendor self-updaters surface here too).
 const FETCH = [/\bnpm install\b/, /\bpip install\b/, /\bpip3 install\b/, /curl[^\n]*\|\s*sh\b/, /wget[^\n]*\|\s*sh\b/];
 const scan = [...buildCommands];
 try {
-  for (const f of readdirSync(dir)) {
+  for (const f of packagingFiles) {
     if (/\.sh$/.test(f) || /wrapper$/.test(f)) {
-      try { scan.push(readText(join(dir, f))); } catch { /* ignore */ }
+      try { scan.push(readPackagingFile(f)); } catch { /* ignore */ }
     }
   }
 } catch { /* ignore */ }
@@ -508,10 +506,10 @@ for (const text of scan) {
 let code = '';
 let hasC = false;
 try {
-  for (const f of readdirSync(dir)) {
+  for (const f of packagingFiles) {
     if (/\.(xml|png|svg|desktop|md)$/.test(f) || f === 'flatpark.yml' || f === 'resolve-update.sh') continue;
     if (/\.c$/.test(f)) hasC = true;
-    try { code += '\n' + codeOnly(readText(join(dir, f))); } catch { /* ignore */ }
+    try { code += '\n' + codeOnly(readPackagingFile(f)); } catch { /* ignore */ }
   }
 } catch { /* ignore */ }
 const PACKAGING_KINDS = new Set([
@@ -548,10 +546,10 @@ for (const k of packagingKinds) if (!PACKAGING_KINDS.has(k)) fail(`packaging: un
 {
   const LIST_VARS = new Set(['PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD']);
   try {
-    for (const f of readdirSync(dir)) {
+    for (const f of packagingFiles) {
       if (/\.(xml|png|svg|desktop|md|ya?ml|json|c|cjs|js|py)$/.test(f) || f === 'apply_extra.sh' || f === 'resolve-update.sh') continue;
       let text;
-      try { text = readText(join(dir, f)); } catch { continue; }
+      try { text = readPackagingFile(f); } catch { continue; }
       if (!text.startsWith('#!')) continue;
       text.split('\n').forEach((line, i) => {
         const m = /^export ([A-Za-z_]\w*)=(.*)$/.exec(line);

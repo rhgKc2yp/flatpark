@@ -65,4 +65,36 @@ g rm -rq registry/io.flatpark.TestOne
 snap delete-app
 assert_eq "$(changed)" ""
 
+# A shared launcher edit selects OpenIDEA in build and audit mode. Use its
+# actual manifest and launcher with each supported path spelling.
+g reset -q --hard "$base"
+openidea=ai.l0ng.openidea
+cp -r "$ROOT/registry/$openidea" "$ROOT/registry/_shared" "$tmp/registry/"
+manifest="$tmp/registry/$openidea/$openidea.yml"
+launcher="$tmp/registry/_shared/sdk-extension-launcher.sh"
+for path in "../_shared/sdk-extension-launcher.sh" \
+    "'../_shared/sdk-extension-launcher.sh'" '"../_shared/./sdk-extension-launcher.sh"'; do
+    sed -i "s|^        path: .*sdk-extension-launcher.sh.*|        path: $path # SDK launcher|" "$manifest"
+    cp "$ROOT/registry/_shared/sdk-extension-launcher.sh" "$launcher"
+    g add registry
+    g -c user.name=t -c user.email=t@t commit -qm shared-baseline
+    base="$(g rev-parse HEAD)"
+    node "$tmp/scripts/audit-descriptor.mjs" "$tmp/registry/$openidea/flatpark.yml"
+
+    printf '\nexport TEST_FIXED_VALUE=1\n' >> "$launcher"
+    snap launcher-only
+    assert_eq "$(changed)" "$openidea"
+    assert_eq "$("$tmp/scripts/changed-apps.sh" --any-change "$base" HEAD)" "$openidea"
+    if out="$(node "$tmp/scripts/audit-descriptor.mjs" "$tmp/registry/$openidea/flatpark.yml" 2>&1)"; then
+        echo "FAIL: shared launcher should fail the fixed-value audit"
+        exit 1
+    fi
+    [[ "$out" == *"sdk-extension-launcher.sh:"*"TEST_FIXED_VALUE has a fixed value"* ]]
+    assert_eq "$("$tmp/scripts/publish-scope.sh" "$base" HEAD 2>/dev/null)" "full"
+done
+
+g rm -q "$launcher"
+snap launcher-deleted
+assert_eq "$("$tmp/scripts/changed-apps.sh" HEAD^ HEAD)" "$openidea"
+
 echo "test_changed_apps: PASS"

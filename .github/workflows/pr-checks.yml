@@ -61,7 +61,7 @@ jobs:
           # The audit's own modules count as the auditor (flatpark-spawn.mjs holds
           # the flatpark-spawn rules).
           git diff --quiet "$base" HEAD -- scripts/audit-descriptor.mjs scripts/read-descriptor.mjs scripts/catalog-sections.mjs \
-            scripts/read-extension-points.mjs scripts/flatpark-spawn.mjs || strict_all=1
+            scripts/read-extension-points.mjs scripts/flatpark-spawn.mjs scripts/manifest-sources.mjs || strict_all=1
           changed=" $(./scripts/changed-apps.sh --any-change "$base" HEAD | tr '\n' ' ') "
           rc=0
           log="$(mktemp)"
@@ -99,8 +99,7 @@ jobs:
       - name: Dead-link check (links this PR adds)
         run: ./scripts/check-links-pr.sh "$(git rev-parse HEAD^1)" HEAD
 
-  # Tripwire: a PR that touches CI-executed automation is gated. Two surfaces
-  # qualify, and the difference matters:
+  # Gate repo automation, existing-app resolvers, and shared packaging code.
   #
   #   (a) Repo-wide automation — .github, scripts, config. Runs on a repo-write
   #       token (update-check.yml) and governs every app. A new-app submission
@@ -110,6 +109,7 @@ jobs:
   #       and *every* new-app PR must add one. Gating (b) unconditionally fires
   #       on 100% of the normal submission flow, which trains the maintainer to
   #       click through the very alarm that (a) depends on.
+  #   (c) Shared packaging code — registry/_shared can affect multiple apps.
   #
   # So the discriminator is not "did a resolver change" but "whose". An external
   # contributor may bring a resolver inside a brand-new registry/<id>/ dir; they
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Gate repo automation and existing-app resolver changes
+      - name: Gate repo automation, shared packaging, and existing-app resolver changes
         run: |
           # HEAD is the refs/pull/N/merge checkout; its first parent is the main tip
           # this run merged onto. pull_request.base.sha is frozen at the last push to
@@ -145,7 +145,7 @@ jobs:
           new_app_dir() { ! git cat-file -e "$base:registry/$1" 2>/dev/null; }
 
           flagged=""
-          while IFS= read -r f; do
+          while IFS= read -r -d '' f; do
             [ -n "$f" ] || continue
             id="${f#registry/}"; id="${id%%/*}"
             case "$f" in
@@ -154,6 +154,8 @@ jobs:
               config/collections.yml) ;;
               .github/*|scripts/*|config/*)
                 flagged="${flagged}  - ${f} (repo-wide automation)"$'\n' ;;
+              registry/_shared/*)
+                flagged="${flagged}  - ${f} (shared packaging code)"$'\n' ;;
               registry/*/resolve-update.sh)
                 new_app_dir "$id" ||
                   flagged="${flagged}  - ${f} (resolver of an existing app)"$'\n' ;;
@@ -168,18 +170,18 @@ jobs:
                   flagged="${flagged}  - ${f} (update.command of an existing app)"$'\n'
                 fi ;;
             esac
-          done < <(git diff --name-only "$base" HEAD)
+          done < <(git diff --name-only --no-renames -z "$base" HEAD)
 
           if [ -z "$flagged" ]; then
-            echo "No repo-automation or existing-app resolver changes."
+            echo "No repo automation, shared packaging, or existing-app resolver changes."
             exit 0
           fi
           printf 'Flagged changes:\n%s\n' "$flagged"
           case "$assoc" in
             OWNER|MEMBER|COLLABORATOR)
-              echo "::notice::Automation change by a trusted author ($assoc) — surfaced for review, not blocking." ;;
+              echo "::notice::High-scrutiny change by a trusted author ($assoc) — surfaced for review, not blocking." ;;
             *)
-              echo "::error::External author ($assoc) modified repo-wide automation or an existing app's resolver. A maintainer must review per docs/reviewers/review-runbook.md (Phase 1 high-scrutiny) before merge. Adding a resolver inside a new registry/<id>/ directory does not trip this gate."
+              echo "::error::External author ($assoc) modified repo-wide automation, shared packaging code, or an existing app's resolver. A maintainer must review per docs/reviewers/review-runbook.md (Phase 1 high-scrutiny) before merge. Adding a resolver inside a new registry/<id>/ directory does not trip this gate."
               exit 1 ;;
           esac
 
