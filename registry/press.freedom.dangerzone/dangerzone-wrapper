@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+# The host Podman service controls registry egress. This package cannot
+# enforce the Tor proxy that upstream configures when launching its service.
+if ! host_id=$(awk '
+    /^[[:space:]]*ID[[:space:]]*=/ {
+        count++
+        sub(/^[[:space:]]*ID[[:space:]]*=[[:space:]]*/, "")
+        sub(/[[:space:]]+$/, "")
+        if (/^"[a-z0-9._-]+"$/ || /^\047[a-z0-9._-]+\047$/)
+            $0 = substr($0, 2, length($0) - 2)
+        if (/^[a-z0-9._-]+$/)
+            id = $0
+    }
+    END { if (count != 1 || id == "") exit 1; print id }
+' /run/host/os-release); then
+    echo "Cannot identify the host operating system. Dangerzone requires a known non-Tails host." >&2
+    exit 1
+fi
+if [ "$host_id" = tails ]; then
+    echo "This Dangerzone Flatpak cannot enforce Tor for host Podman pulls on Tails." >&2
+    exit 1
+fi
+
+payload=/app/extra/dangerzone
+exec python3 -s "$payload/usr/bin/${0##*/}" "$@"
