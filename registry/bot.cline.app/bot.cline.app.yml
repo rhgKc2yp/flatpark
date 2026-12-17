@@ -26,6 +26,12 @@ finish-args:
   # first run and keeps it across launches. Projects elsewhere are not granted;
   # the metainfo documents the override.
   - --filesystem=~/.cline:create
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   # Tauri's tray dlopens libayatana-appindicator3.so.1. Prebuilt stack from
   # https://github.com/flatpark/prebuilt, built against org.gnome.Sdk//51.
@@ -41,7 +47,9 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 cline-wrapper /app/bin/cline-app
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm755 cline-cli-wrapper /app/bin/cline-cli
       - install -Dm644 bot.cline.app.desktop /app/share/applications/bot.cline.app.desktop
       - install -Dm644 bot.cline.app.metainfo.xml /app/share/metainfo/bot.cline.app.metainfo.xml
@@ -52,14 +60,16 @@ modules:
         filename: cline.deb
         only-arches:
           - x86_64
-        url: https://github.com/cline/cline/releases/download/desktop-v0.0.51/Cline_0.0.51_amd64.deb
-        sha256: f7d9e7043a6d87db491922475edc88ccdc15ecf19c8a65e990abcd40885629da
-        size: 192685526
+        url: https://github.com/cline/cline/releases/download/desktop-v0.0.52/Cline_0.0.52_amd64.deb
+        sha256: 34205134c4afadd080b2d76857f8360860ae5d505e87ec86b205c560b813d38d
+        size: 192839904
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: cline-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: cline-cli-wrapper
       - type: file

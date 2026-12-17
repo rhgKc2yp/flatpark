@@ -69,8 +69,10 @@ modules:
 - Keep `/app/bin` and `/usr/bin`, and add the app's own entries if it had a
   `PATH` of its own. The PATH is set in `finish-args`, not in a launcher: it
   then reaches every process, including `flatpak run --command=…`.
-- The same rules as for any shared extension apply: no `no-autodownload`, no
-  `autodelete: true`, and the `mkdir` is required.
+- The same rules as for any shared extension apply: no `autodelete: true`,
+  and the `mkdir` is required. mise is never
+  [optional](extensions.md#optional-shared-extensions): the `PATH` starts with
+  it, so the point can't have `no-autodownload`.
 
 Say so on the app's page, with the commands to switch it off and on (as in
 [OpenIDEA's metainfo](../../registry/ai.l0ng.openidea/ai.l0ng.openidea.metainfo.xml)).
@@ -89,6 +91,11 @@ users build native code belongs on the Sdk
 compiler, `pkg-config` and many headers; toolchains that come as Sdk
 extensions are loaded with the
 [shared SDK extension launcher](../../registry/_shared/sdk-extension-launcher.sh).
+
+The launcher enables the installed extensions that `FLATPAK_ENABLE_SDK_EXT`
+names (comma-separated, or `*` for all); it does not install them. Users
+install them in the same Flatpak installation as the app, on the branch that
+matches the app's runtime.
 
 ## Suggested tools
 

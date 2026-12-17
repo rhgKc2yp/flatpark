@@ -75,9 +75,9 @@ modules:
         filename: photon.AppImage
         only-arches:
           - x86_64
-        url: https://downloads.tenzen.studio/photon/stable/linux/0.1.88/Photon-Studio-0.1.88-linux-x64.AppImage
-        sha256: 79b81951b65782447239ec5dc16993c9cd8563d2bebe5ec55ff5bc28eab8659a
-        size: 938206516
+        url: https://downloads.tenzen.studio/photon/stable/linux/0.1.91/Photon-Studio-0.1.91-linux-x64.AppImage
+        sha256: d48e624ea15f2c69af0216573bdfad6cfda7f595e58d8452c2111a21abd28130
+        size: 935705685
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

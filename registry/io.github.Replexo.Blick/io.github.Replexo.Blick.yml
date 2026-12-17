@@ -72,9 +72,9 @@ modules:
         filename: blick.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/Replexo/Blick/releases/download/v1.4/Blick-1.4-x86_64.AppImage
-        sha256: ee3782f7f821192e11720df9c79692fd619e1d87fbf07b30a51bd981f0f24eb7
-        size: 209144312
+        url: https://github.com/Replexo/Blick/releases/download/v1.5.2/Blick-1.5.2-x86_64.AppImage
+        sha256: 05d8f973135a2031e9badeae25e82ff776e85d3d0074760957afb4a7cd4f90ff
+        size: 209377784
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

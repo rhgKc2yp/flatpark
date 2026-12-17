@@ -39,6 +39,27 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="master-1254-25168e5" date="2026-12-16">
+      <description></description>
+    </release>
+    <release version="master-1248-c48ce01" date="2026-12-15">
+      <description></description>
+    </release>
+    <release version="master-1247-bb5af6a" date="2026-12-14">
+      <description></description>
+    </release>
+    <release version="master-1241-e751716" date="2026-12-13">
+      <description></description>
+    </release>
+    <release version="master-1236-da52b0f" date="2026-12-12">
+      <description></description>
+    </release>
+    <release version="master-1226-8dfbec8" date="2026-12-11">
+      <description></description>
+    </release>
+    <release version="master-1221-9e2415c" date="2026-12-10">
+      <description></description>
+    </release>
     <release version="master-1218-1f84309" date="2026-12-09">
       <description></description>
     </release>

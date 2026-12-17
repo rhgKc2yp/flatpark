@@ -107,6 +107,8 @@ never comes back.
 | `ely.zacharyzhang.office.mark` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
 | `ely.zacharyzhang.office.tree` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
 | `ely.zacharyzhang.office.mail` | `ely.zacharyzhang.office` (upstream ships the suite as one package since v0.1.17) | [#1590](https://github.com/flatpark/flatpark/pull/1590), 2026-11-26 |
+| `dev.luminusos.ZapTide` | `org.luminusos.ZapTide` (upstream renamed the app in 1.0.0) | [#2030](https://github.com/flatpark/flatpark/pull/2030), 2026-12-12 |
+| `org.videolan.VLCBeta` | `org.videolan.VLCNightly` (the build repo now follows VLC master whatever its version, not only 4.0) | [#2032](https://github.com/flatpark/flatpark/pull/2032), 2026-12-12 |
 
 ## Stopped or broken
 
@@ -125,3 +127,5 @@ what changed and marks the row here as re-listed.
 | MyGo Cloud Music | `dev.egoist.cloudmusic` | Taken down after a letter from NetEase Cloud Music; releases gone | [#975](https://github.com/flatpark/flatpark/pull/975), 2026-11-04 |
 | BenchUp | `io.github.BenchUp3D.BenchUp` | Upstream organisation and its releases are gone | [#1371](https://github.com/flatpark/flatpark/pull/1371), 2026-11-19 |
 | Horizon | `dev.playhorizon.Horizon` | Upstream repository and its organisation (`horizon-rust`) are gone; the pinned download 404s | [#1599](https://github.com/flatpark/flatpark/pull/1599), 2026-11-26 |
+| Writing Tools | `io.github.theJayTea.WritingTools` | The Linux build repository [rhgKc2yp/writingtools-release](https://github.com/rhgKc2yp/writingtools-release) is no longer maintained | 2026-12-12 |
+| Nexus Launcher | `io.github.domsvoboda.NexusLauncher` | Sign-in can't work in the sandbox. 0.5.1's sign-in hangs after the sign-in window closes, outside Flatpak too ([#1908](https://github.com/flatpark/flatpark/issues/1908), [domsvoboda/nexus-launcher#693](https://github.com/domsvoboda/nexus-launcher/issues/693)); the native 0.6 launcher only looks for its sign-in browser at fixed host paths (`/usr/bin/firefox`, root-owned `/usr/bin/flatpak`, Snap), which a sandbox doesn't have, so sign-in stays disabled. Upstream: "Flatpak is not supported" | [#2122](https://github.com/flatpark/flatpark/pull/2122), 2026-12-15 |

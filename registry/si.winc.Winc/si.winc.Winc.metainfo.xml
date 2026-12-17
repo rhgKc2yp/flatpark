@@ -34,14 +34,16 @@
       In the sandbox, Winc can open and save files in your home folder. Git,
       the integrated terminal and external formatters run inside the sandbox
       with the tools of the Flatpak SDK (git, gcc, python and others), not
-      your system's; formatters such as rustfmt or Prettier are found only if
-      they are installed somewhere in your home folder.
+      your system's. Formatters such as rustfmt or Prettier can be installed
+      with mise or in an accessible directory in your home folder.
     </p>
     <p>Optional capabilities are not granted by default; enable them with "flatpak override":</p>
     <ul>
       <li>Files outside your home folder (for example <code>/etc</code> or mounted drives): <code>flatpak override --user --filesystem=host si.winc.Winc</code></li>
       <li>Undo: <code>flatpak override --user --reset si.winc.Winc</code></li>
     </ul>
+    <p>To use optional toolchains inside the sandbox, install compatible Freedesktop SDK extensions for branch 26.08 in the same Flatpak installation as this app. For example, run <code>flatpak run --env=FLATPAK_ENABLE_SDK_EXT=vala si.winc.Winc</code> after installing the Vala extension. Use a comma-separated list or <code>*</code> for all compatible installed extensions. For desktop launches, set the variable with <code>flatpak override --user --env=FLATPAK_ENABLE_SDK_EXT=vala si.winc.Winc</code>.</p>
+    <p>mise comes with the package. In the integrated terminal, run <code>mise use -g node@24</code> to install a tool for this app. Tools stay in this app's own data folder and run inside the sandbox. To switch mise off, run <code>flatpak override --user --env=FLATPARK_MISE=off si.winc.Winc</code> and restart the app; to switch it back on, use <code>FLATPARK_MISE=on</code>. See https://flatpark.org/docs/users/mise/ for project setup and more.</p>
   </description>
   <launchable type="desktop-id">si.winc.Winc.desktop</launchable>
   <url type="homepage">https://winc.si</url>
@@ -63,6 +65,14 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.601" date="2026-12-14">
+      <url type="details">https://github.com/DEEIX-AI/Winc/releases/tag/v0.3.601</url>
+      <description></description>
+    </release>
+    <release version="0.2.991" date="2026-12-10">
+      <url type="details">https://github.com/DEEIX-AI/Winc/releases/tag/v0.2.991</url>
+      <description></description>
+    </release>
     <release version="0.2.719" date="2026-12-07">
       <url type="details">https://github.com/DEEIX-AI/Winc/releases/tag/v0.2.719</url>
       <description></description>

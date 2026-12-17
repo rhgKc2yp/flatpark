@@ -26,9 +26,9 @@ modules:
         filename: speech.zip
         only-arches:
           - x86_64
-        url: https://github.com/nyosegawa/speech.cpp/releases/download/v0.15.0/speech-0.15.0-linux-x64-vulkan.zip
-        sha256: 3ff980de4b2086ca7cff626d8f3e0a583fef2e85dafa8187d60c4274bfe239de
-        size: 33198472
+        url: https://github.com/nyosegawa/speech.cpp/releases/download/v0.19.0/speech-0.19.0-linux-x64-vulkan.zip
+        sha256: f5c0044cb6ecc8b6976a9df31d936461d5b11a35f2263c8f33073e924ad03dea
+        size: 33395976
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

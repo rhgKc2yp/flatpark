@@ -68,6 +68,10 @@ finish-args:
   # FLATPARK_ADD: The keyring read-only, in place of upstream's read-write
   # grant.
   - --filesystem=~/.gnupg:ro
+  # With no gpg-agent on the host (Fedora starts one only on first use), gpg
+  # starts its own in the sandbox, whose pinentry asks for the passphrase
+  # through GNOME Shell's prompt (upstream #792). As upstream's manifest.
+  - --talk-name=org.gnome.keyring.SystemPrompter
   # OpenPGP v6 keys gpg cannot hold (upstream #759) go into the shared
   # certificate store of `sq` and `gpg-sq`: public certificates only, no
   # secret keys. As upstream's manifest.
@@ -141,16 +145,16 @@ modules:
         filename: hylki.deb
         only-arches:
           - x86_64
-        url: https://github.com/hyprlab/hylki/releases/download/v2.0.0/hylki_2.0.0-1_amd64.deb
-        sha256: 55e0279bfae3551fad64e2a7aaa63a11f75ba2bd3bde669f8a9daa14805bc6bc
-        size: 16264172
+        url: https://github.com/hyprlab/hylki/releases/download/v2.1.3/hylki_2.1.3-1_amd64.deb
+        sha256: 23dafff2b052bd9bb51c3ddbbd82f610430ca94299626317a496836ad3502d36
+        size: 17498908
       - type: extra-data
         filename: hylki.deb
         only-arches:
           - aarch64
-        url: https://github.com/hyprlab/hylki/releases/download/v2.0.0/hylki_2.0.0-1_arm64.deb
-        sha256: 4c2133c32a54b3e45903f3b55eeefe73d6756dc024d8a7d04018f35ad247f969
-        size: 14939312
+        url: https://github.com/hyprlab/hylki/releases/download/v2.1.3/hylki_2.1.3-1_arm64.deb
+        sha256: b52ffbb08d3c3555ddbcd5678a071ce7de8fcd4f80793a2ac0c78b91a138a073
+        size: 16056556
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

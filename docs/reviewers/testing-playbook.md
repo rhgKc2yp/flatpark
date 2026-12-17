@@ -147,7 +147,8 @@ busctl --user list | grep -E 'StatusNotifierItem|org.mpris|<app-id>'
 
 - **Any `Filtering …` line for a name the app tries to own is a failure.**
 - **Tray:** if the app has one, a `StatusNotifierItem` name or registration
-  appears.
+  appears. If it can start minimized, try that on Wayland too: the busy cursor
+  must clear without waiting for a window to open.
 - **Media:** if the app plays audio or video, play something and check an
   `org.mpris.MediaPlayer2.*` name appears. Chromium registers it only during
   playback: start the app with `--remote-debugging-port=9333` and play a
@@ -163,11 +164,16 @@ Do what the app is for, as stated in the PR: play a track, open and save a
 document, connect to a server, take a screenshot, sync. Use the paths a user
 would use:
 
+- **Desktop integration:** try any advertised URI scheme from another app,
+  and document search or thumbnail helpers from the desktop if provided upstream.
 - **File dialogs:** apps that call the file chooser portal open the dialog on
   the real desktop, out of reach of `:99`. A fake portal on a private session bus
   can answer it, but a private bus can start a second document portal and,
   when closed, unmount `/run/user/$UID/doc`; check the mount afterwards and
-  `systemctl --user restart xdg-document-portal` if it's gone.
+  `systemctl --user restart xdg-document-portal` if it's gone. For an app that
+  downloads or saves files, save twice in a row on the real desktop: the second
+  dialog must open in a real folder, not a `/run/flatpak/doc/<id>` path the
+  host file chooser can't find.
 - **Sound, cameras and screen capture:** play and record through the
   PulseAudio socket (with no audio device, load the null sink above).
   Cameras and screen sharing go through portals whose dialogs open on the real

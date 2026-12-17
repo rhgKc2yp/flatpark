@@ -32,15 +32,19 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.decks.metainfo.xml /app/share/metainfo/org.tunaos.decks.metainfo.xml
       - install -Dm644 org.tunaos.decks.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.decks.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.decks.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.decks.search-provider.ini
+      - install -Dm644 org.tunaos.decks.service /app/share/dbus-1/services/org.tunaos.decks.service
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: decks.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.127/decks-x86_64.tar.gz
-        sha256: a619b8981326b9b731e0524b634fb81427ee4a59da547ad4057e56aa89a22f67
-        size: 3899763
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.135/decks-x86_64.tar.gz
+        sha256: 46a4eaf2ab2017dcb52b36c0b72740ee7cf5e19971864e45c9e7cf5fc79429d6
+        size: 3920942
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
@@ -54,3 +58,7 @@ modules:
         path: org.tunaos.decks.metainfo.xml
       - type: file
         path: org.tunaos.decks.svg
+      - type: file
+        path: org.tunaos.decks.search-provider.ini
+      - type: file
+        path: org.tunaos.decks.service

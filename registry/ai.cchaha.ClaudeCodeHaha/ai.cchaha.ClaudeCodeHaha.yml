@@ -51,12 +51,20 @@ finish-args:
   # the exact `flatpak override` commands, including the pair that puts the
   # config directory back on a shared ~/.claude. No host command access is
   # granted either: the bundled engine and ripgrep run inside the sandbox.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: cchaha
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 cchaha-wrapper /app/bin/cchaha
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.desktop /app/share/applications/ai.cchaha.ClaudeCodeHaha.desktop
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.metainfo.xml /app/share/metainfo/ai.cchaha.ClaudeCodeHaha.metainfo.xml
       - install -Dm644 ai.cchaha.ClaudeCodeHaha.png /app/share/icons/hicolor/512x512/apps/ai.cchaha.ClaudeCodeHaha.png
@@ -66,21 +74,23 @@ modules:
         filename: cc-haha.deb
         only-arches:
           - x86_64
-        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.9.4/Claude-Code-Haha-0.9.4-Linux-x64.deb
-        sha256: 904c3af7d347fb9bc0372b080df7b568ba6c6942ecb15ad1d68af95eae26cd49
-        size: 255866280
+        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.9.6/Claude-Code-Haha-0.9.6-Linux-x64.deb
+        sha256: c6c8b562fea15724b0a8218b33abd783a31e75bfca190361de926112f140511d
+        size: 256074884
       - type: extra-data
         filename: cc-haha.deb
         only-arches:
           - aarch64
-        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.9.4/Claude-Code-Haha-0.9.4-Linux-arm64.deb
-        sha256: 24dadb388b1fefdd882f1a123ab805d23ccf9dc5858efed26eb88edfba9d4070
-        size: 244698084
+        url: https://github.com/NanmiCoder/cc-haha/releases/download/v0.9.6/Claude-Code-Haha-0.9.6-Linux-arm64.deb
+        sha256: ac81bada646ced6074e8e5638a0f12f963731530874977a7b5f1678b0abc4262
+        size: 244914984
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: cchaha-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: ai.cchaha.ClaudeCodeHaha.desktop
       - type: file

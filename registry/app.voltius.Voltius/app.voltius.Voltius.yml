@@ -52,16 +52,16 @@ modules:
         filename: voltius.deb
         only-arches:
           - x86_64
-        url: https://github.com/VoltiusApp/voltius/releases/download/v0.93.0/Voltius_0.93.0_amd64.deb
-        sha256: af0e1e437e71f8211bb8a219a8ab3a79e109815052161d77710f447eb249a51e
-        size: 25838396
+        url: https://github.com/VoltiusApp/voltius/releases/download/v0.96.1/Voltius_0.96.1_amd64.deb
+        sha256: 9cbda61f9c1d39cb3faf724bfe06ae69ed1edeb64a714979e4031c362a9e636a
+        size: 29047572
       - type: extra-data
         filename: voltius.deb
         only-arches:
           - aarch64
-        url: https://github.com/VoltiusApp/voltius/releases/download/v0.93.0/Voltius_0.93.0_arm64.deb
-        sha256: 7d2a4b019a6e1f33b8da6e197db958077c06fd0a21a6953b7b734c9973eb1ffb
-        size: 24918864
+        url: https://github.com/VoltiusApp/voltius/releases/download/v0.96.1/Voltius_0.96.1_arm64.deb
+        sha256: 4a84b1acb1cd58058867c4fe886eaa9cd6df7856d7e07385512eeb94596be133
+        size: 27976754
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

@@ -392,16 +392,19 @@ The rest of the metainfo:
   site downloads it at build time and serves it as WebP, falling back to the
   URL if the download fails. Exactly one `<screenshot type="default">`, each
   with a short `<caption>`.
-  - **Where to look:** the official website (product and download pages, the
-    docs) and the README of the upstream repository. Link the image where
-    upstream hosts it; `github.com/user-attachments/…` URLs from a README are
-    fine.
-  - **What fits:** the app as packaged. Leave out screenshots of another
-    platform's client (Windows, macOS, mobile, the web version of an app whose
-    desktop UI differs), of a visibly older version, and promotional composites
-    or feature banners rather than the window itself. A different theme or a
-    macOS window frame around the same UI is fine.
-  - **Nothing suitable upstream:** use the screenshot from your own test run
+  - **Official images first.** Look on the official website (product,
+    download and feature pages, the docs), the README of the upstream
+    repository and upstream's store listings before taking one yourself.
+    Link the image where upstream hosts it; `github.com/user-attachments/…`
+    URLs from a README are fine.
+  - **What fits:** any official image that shows this app: a screenshot from
+    another platform (Windows, macOS) and upstream's promotional images
+    (a composite, a feature banner, a window on a styled background) are all
+    fine. Prefer the desktop client over mobile or web when upstream has
+    both, and the most current one when several versions are shown. Leave
+    out only what is not this app: another product of the same vendor, or a
+    third party's image.
+  - **Nothing official at all:** use the screenshot from your own test run
     ([testing playbook](../reviewers/testing-playbook.md#it-starts-and-draws)),
     taken of the app doing something real, with no account, personal data or
     host desktop in it: crop away panels, docks and other windows. Commit it
@@ -628,7 +631,9 @@ Such an app can come from a separate public repository that produces the
 release. It is usually named `<app>-release`, but any name will do, and it does
 not have to belong to the `flatpark` organization. It builds or bundles the
 app the way upstream does, with upstream's binaries or source unmodified and
-within upstream's licence, and publishes versioned releases. The package pins
+within upstream's licence, and publishes versioned releases. The existing
+[closed-source adaptation rules](../project/trust.md#packaging-changes)
+also apply to builds from these repositories. The package pins
 those releases as extra-data, like any vendor download. Adding one needs a
 maintainer's agreement first.
 
@@ -654,6 +659,20 @@ repository's maintainer, not by sending users there.
 | App | Build repository | Why |
 |-----|------------------|-----|
 | [AyuGram](../../registry/com.ayugram.desktop/com.ayugram.desktop.metainfo.xml) | [jing2uo/ayugram-release](https://github.com/jing2uo/ayugram-release) | no official Linux build |
+| [MEGAsync](../../registry/nz.mega.MEGAsync/nz.mega.MEGAsync.metainfo.xml) | [jing2uo/megasync-release](https://github.com/jing2uo/megasync-release) | official packages use Qt private API and run only on the exact Qt they were built against, which is bundled around them |
 | [OpenModelica](../../registry/org.openmodelica.OpenModelica/org.openmodelica.OpenModelica.metainfo.xml) | [rhgKc2yp/OMEdit-release](https://github.com/rhgKc2yp/OMEdit-release) | official binaries need Qt WebEngine and runtime libraries bundled around them |
-| [Writing Tools](../../registry/io.github.theJayTea.WritingTools/io.github.theJayTea.WritingTools.metainfo.xml) | [rhgKc2yp/writingtools-release](https://github.com/rhgKc2yp/writingtools-release) | no official Linux build |
+| [Ghostty](../../registry/com.mitchellh.ghostty/com.mitchellh.ghostty.metainfo.xml) | [tuna-os/blueshell](https://github.com/tuna-os/blueshell) | no official Linux build |
 | [DaVinci Resolve](../../registry/com.blackmagic.Resolve/com.blackmagic.Resolve.metainfo.xml), [Studio](../../registry/com.blackmagic.ResolveStudio/com.blackmagic.ResolveStudio.metainfo.xml) | [night199uk/resolve-flatpak](https://github.com/night199uk/resolve-flatpak) | the Linux installer is a personally maintained one |
+| [Beremiz](../../registry/org.beremiz.Beremiz/org.beremiz.Beremiz.metainfo.xml) | [rhgKc2yp/beremiz-release](https://github.com/rhgKc2yp/beremiz-release) | bundles the unmodified sources, MatIEC, Python dependencies and C compiler independently of the official Snap |
+| [Hermes Light](../../registry/com.nousresearch.hermes-light/com.nousresearch.hermes-light.metainfo.xml) | [tunix/hermes-desktop-light](https://github.com/tunix/hermes-desktop-light) | upstream has no Linux desktop release; builds the remote-only Electron client from upstream tags |
+| [VLC Nightly](../../registry/org.videolan.VLCNightly/org.videolan.VLCNightly.metainfo.xml) | [jing2uo/vlc-nightly-release](https://github.com/jing2uo/vlc-nightly-release) | builds VLC's development branch, not the stable release |
+| [Taobao](../../registry/com.taobao.Taobao.Desktop/com.taobao.Taobao.Desktop.metainfo.xml) | [jiesou/taobao-linux-release](https://github.com/jiesou/taobao-linux-release) | Windows-only client adapted to Linux Electron; closed-source changes are declared in `packaging:` |
+| [FFmpeg](../../registry/org.ffmpeg.FFmpeg/org.ffmpeg.FFmpeg.metainfo.xml) | [flatpark/prebuilt](https://github.com/flatpark/prebuilt) | uses the same `ffmpeg-full` [stack](prebuilt.md#the-stacks) as other packages, exposed as a CLI |
+
+Two related cases are not app rebuilds: [PJe-Calc](../../registry/br.jus.trt8.PJeCalc/flatpark.yml)
+uses [LLawli/pjecalc-flatpak](https://github.com/LLawli/pjecalc-flatpak)
+as a mirror of the unchanged installer (the official server only serves
+Brazil); [Assinador Serpro](../../registry/br.gov.serpro.desktop.assinador/flatpark.yml)
+follows releases tested with a physical token by
+[LLawli/assinador-serpro-flatpak](https://github.com/LLawli/assinador-serpro-flatpak),
+but downloads the installer directly from Serpro.

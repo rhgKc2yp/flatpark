@@ -28,9 +28,10 @@ it never merges or publishes.**
 The rules it applies are in the [packager docs](../packagers/README.md) and the
 [listing policies](../project/policies.md); this runbook is how a PR is checked
 against them. It layers on top of `.github/workflows/pr-checks.yml` (which
-validates descriptors, tests, dead-link-checks, and does a no-secrets fork
-build) and the `scripts/audit-descriptor.mjs` guardrails — this runbook owns the
-judgment calls CI can't make. Running the app is the packager's part, recorded
+validates descriptors, tests, dead-link-checks, runs selected update resolvers
+with a read-only token, and does a no-secrets fork build) and the
+`scripts/audit-descriptor.mjs` guardrails — this runbook owns the judgment
+calls CI can't make. Running the app is the packager's part, recorded
 in the PR against the [testing playbook](testing-playbook.md); the reviewer
 checks that record, not the app.
 
@@ -87,17 +88,21 @@ needed to decide → escalate to a human.
 Classify: new app (`registry/<id>/`) / existing-app change / infrastructure.
 **High-scrutiny surface (STOP if anyone but a maintainer touches it):** `.github/`,
 `scripts/`, `config/` (except `config/collections.yml`), signing config, and — for an app that **already exists on
-the base commit** — its `resolve-update.sh` or `update.command`. These are
-CI-executed on a repo-write token (`update-check.yml` runs `contents: write` +
-`pull-requests: write`; `check-updates.sh` `eval`s `update.command`).
+the base commit** — its `resolve-update.sh` or `update.command` (defined in the
+app's `registry/<id>/flatpark.yml`). These can execute with a repo-write token
+on `main` (`update-check.yml` runs
+`contents: write` + `pull-requests: write`; `check-updates.sh` invokes
+`update.command` with `bash -c`).
 
 `config/collections.yml` is site-only data that CI renders and never runs, so a
 packager adding their app to a collection (or proposing one) is routine: check
 the membership fits the collection and the text reads right.
 
 A resolver added inside a **brand-new** `registry/<id>/` directory is the normal
-submission flow, not a high-scrutiny event: every new app must bring one, its
-blast radius is that app's own pin, and it only executes post-merge on `main`.
+submission flow, not a high-scrutiny event: every new app must bring one. Its
+intended output is that app's own pin. It runs before merge in `pr-checks`
+(`resolver-check`, with a read-only token), and can run after merge in the
+update workflows on `main`, with a repo-write token.
 It still gets read as code in Phase 4.2 — the distinction is that a contributor
 may bring their own resolver but never edit one the repo already trusts.
 Identify the changed app id(s).
@@ -166,13 +171,14 @@ artifact provenance tier (1/2/3).
   ([testing playbook](testing-playbook.md)). Missing → warn (the reviewer never
   runs it; see Phase 0).
 - **Screenshots** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
-  a new app has one `default` screenshot whose URL loads, shows this app's
-  Linux UI at a current version, and isn't a promotional composite. Open each
+  a new app has one `default` screenshot whose URL loads and shows this app
+  (an official image from any platform, promotional ones included). Open each
   image; don't judge it from the URL or caption. Its host is upstream, a
-  `github.com/user-attachments/…` upload, or, when upstream has nothing, a
-  test-run shot committed as `registry/<id>/screenshots/*.png` and linked on
+  `github.com/user-attachments/…` upload, or, only when upstream publishes no
+  image at all, a test-run shot committed as `registry/<id>/screenshots/*.png` and linked on
   `main` (that URL 404s until merge: open the file in the PR instead, and
-  check it shows no host desktop or personal data). None at all
+  check it shows no host desktop or personal data; an official image the
+  packager missed → warn). None at all
   → the PR body says why; a missing reason, or one that a look at the
   official site or README disproves → warn.
 - **Support links** ([rules](../packagers/basics.md#the-metainfo-and-the-version)):
@@ -187,7 +193,8 @@ artifact provenance tier (1/2/3).
   outside the build dir, and **any modification of the vendor payload/behavior**.
 - **source URLs** resolve to genuine upstream (no lookalike / fork).
 - **`app-id`** reverse-DNS matches the real vendor (impersonation / typosquat).
-- **`update.command`** is a simple relative script path (e.g. `./resolve-update.sh`).
+- **`update.command`** in the app's `flatpark.yml` is a simple relative script
+  path (e.g. `./resolve-update.sh`).
 - **The resolver finds the newest release**: `releases/latest`, or a list walk
   that chooses by `published_at`/version (not list position) and says in a
   comment which releases it skips and why. pr-checks' `resolver-check` job
@@ -244,8 +251,23 @@ code. Note network endpoints and broad filesystem×network combos.
 
 ### Phase 6 — Compliance & purpose
 Non-FOSS / proprietary is **allowed** — not a rejection reason. Reject only for
-purpose/legality: piracy, malware or abuse tooling, trademark-infringing
-impersonation, content illegal to distribute.
+purpose/legality: piracy, malware, trademark-infringing impersonation, content
+illegal to distribute.
+
+**Security testing tools are allowed.** Scanners, intercepting proxies, exploit
+frameworks, web-shell managers, C2 and payload builders, password crackers and
+the like are reviewed like any other app (AntSword, flatpark#2083; Yakit,
+flatpark#2085). FlatPark provides the tool; what a user points it at is the
+user's responsibility, and the same build is downloadable from upstream. Never
+reject or flag one for what it can do to *other* machines.
+
+**Malware is judged from the installing user's side:** behavior that harms the
+person who installs the app and that the app doesn't disclose. Backdoors,
+persistence, miners, reverse shells or remote control of the user's own machine,
+credential or data exfiltration, and code fetched and run without the user
+asking for it. A security tool doing its stated job is not malware; the same
+tool carrying a hidden backdoor is, and is rejected however legitimate its
+purpose (evidence comes from 5.6).
 
 ### Phase 7 — Verdict & report
 Decide per the rubric. Produce the filled template and a drafted PR comment.
@@ -263,6 +285,7 @@ artifact before filing it, not from a reading of the diff.
 
 **AUTO-REJECT (any one):**
 - Compliance / legality violation (piracy, malware, trademark, illegal-to-distribute).
+  A security testing tool is not one of these; see Phase 6.
 - Sandbox-escape permission (`--talk-name=org.freedesktop.Flatpak`, `--filesystem=host`/`/`,
   writable Flatpak override directories) **not** declared in `policy.dangerous_permissions` with a justification (declared → NEEDS-HUMAN).
 - A `git` source; an unpinned source (archive/extra-data without sha256;
@@ -331,7 +354,7 @@ open source · 2 = closed source · ★ = all.
 | 3.9 | Manifest | Optional caps not pre-granted: documented as `flatpak override` in metainfo; any broad grant kept in `finish-args` justified in the PR | ★ | | |
 | 3.10 | Manifest | PR body says honestly what was built, installed, launched and used, and what wasn't tested | ★ | | |
 | 3.10b | Manifest | Support links: `bugtracker` passes the audit; `help` / `contact` don't send users to an upstream that hasn't approved the package (manual/docs OK) | ★ | | |
-| 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app's current Linux UI, hosted upstream, as a PR attachment or in `registry/<id>/screenshots/`; or its absence justified in the PR body | ★ | | |
+| 3.11 | Manifest | Screenshot present (one `default`), loads, shows this app; official image (any platform, promotional OK) preferred, own test-run shot in `registry/<id>/screenshots/` only when upstream has none; or its absence justified in the PR body | ★ | | |
 | 4.1 | Runtime | Packaging adds no runtime fetch-and-exec of unpinned code (the unmodified app fetching its own updates/tools into its data dir = OK) | ★ | | |
 | 4.2 | Runtime | `update.command` / resolve script reviewed as code (runs on CI, repo-write) | ★ | | |
 | 4.3 | Runtime | Network endpoints noted; no broad filesystem×network combo | ★ | | |

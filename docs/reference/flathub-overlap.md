@@ -45,6 +45,15 @@ falls short.
 | [TradingView](https://flathub.org/apps/com.tradingview.tradingview) | FlatPark's maintainer used to maintain the Flathub package, left the Flathub organisation, and now maintains it only here; Flathub's has since fallen behind (3.3.0 vs 3.5.1) | 400b09e2, 2026-07-04 |
 | [Longbridge](https://flathub.org/apps/com.longbridgeapp.LongbridgePro) | FlatPark's maintainer used to maintain the Flathub package (the old id, renamed here in [#1121](https://github.com/flatpark/flatpark/pull/1121)), left the Flathub organisation, and now maintains it only here | [#1121](https://github.com/flatpark/flatpark/pull/1121), 2026-11-10 |
 
+## Listed at the developer's request
+
+The developer publishes the app on Flathub themselves and asked for it to be
+listed here too.
+
+| App | Who publishes it on Flathub | Request | Added |
+|---|---|---|---|
+| [Stud](https://flathub.org/apps/io.github.catpieleaf.Stud) | The developer (verified, GitHub catpieleaf) | [#1989](https://github.com/flatpark/flatpark/issues/1989) | 2026-12-11 |
+
 ## Arrived on Flathub later
 
 Listed here first; Flathub got the app afterwards. These stay unless the
@@ -70,5 +79,4 @@ checks them again.
 | Letters, `io.github.bramble_apps.Letters` and `org.tunaos.letters` | Letters, `net.codelogistics.letters` (a separate GNOME word processor) |
 | Tessera, `io.github.pedrohqb.Tessera` (smart-card drivers) | Tessera, `fr.ethal.tessera` (mosaic generator) |
 | Compass, `org.tunaos.compass` (command palette) | COMPASS, `info.compassapp.COMPASS` (TTRPG library) |
-| Writing Tools, `io.github.theJayTea.WritingTools` | Writing Tools, `dev.edfloreshz.WritingTools` (a COSMIC app) |
 | WPS Office CN, `cn.wps.linux` | WPS 365, `cn.wps.wps_365` (a different product) |

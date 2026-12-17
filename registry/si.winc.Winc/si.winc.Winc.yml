@@ -27,12 +27,20 @@ finish-args:
   # Saved credentials (AI provider keys, Git and SSH passwords) go to the
   # Secret Service keyring.
   - --talk-name=org.freedesktop.secrets
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: winc
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 winc-wrapper /app/bin/winc
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 si.winc.Winc.desktop /app/share/applications/si.winc.Winc.desktop
       - install -Dm644 si.winc.Winc.url-handler.desktop /app/share/applications/si.winc.Winc.url-handler.desktop
       - install -Dm644 si.winc.Winc.mime.xml /app/share/mime/packages/si.winc.Winc.xml
@@ -44,21 +52,23 @@ modules:
         filename: winc.deb
         only-arches:
           - x86_64
-        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.2.719/Winc-0.2.719-linux-x64.deb
-        sha256: 3c4fdd0fa2929449f9e1cde2430b6cfca78c0d97a7b4f4efd2fa00ac7bdedca4
-        size: 9409492
+        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.3.601/Winc-0.3.601-linux-x64.deb
+        sha256: a005fa247b52bbae82d3d2afec0494e0c60b2d83915a8b98ea6ac9bc42a7af1f
+        size: 11137596
       - type: extra-data
         filename: winc.deb
         only-arches:
           - aarch64
-        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.2.719/Winc-0.2.719-linux-arm64.deb
-        sha256: cedb94fcfd695fc66e49b73a73d0a1b7d0aeee5a64f2ccc0bb83a4221805d642
-        size: 8688906
+        url: https://github.com/DEEIX-AI/Winc/releases/download/v0.3.601/Winc-0.3.601-linux-arm64.deb
+        sha256: ea681ba0492e1afc18455da24310b83c5b841083e066176509f48266033e7b7a
+        size: 10308822
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: winc-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: si.winc.Winc.desktop
       - type: file

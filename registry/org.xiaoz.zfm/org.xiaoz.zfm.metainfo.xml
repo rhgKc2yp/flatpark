@@ -55,6 +55,18 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.5.1" date="2026-12-15">
+      <description></description>
+    </release>
+    <release version="0.5.0" date="2026-12-13">
+      <description></description>
+    </release>
+    <release version="0.4.2" date="2026-12-12">
+      <description></description>
+    </release>
+    <release version="0.4.1" date="2026-12-10">
+      <description></description>
+    </release>
     <release version="0.4.0" date="2026-12-09">
       <url type="details">https://github.com/helloxz/zfm/releases/tag/v0.4.0</url>
       <description>

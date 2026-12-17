@@ -26,12 +26,20 @@ finish-args:
   - --env=T3CODE_DISABLE_AUTO_UPDATE=true
   # Protocol callbacks enter through the exported desktop launcher.
   - --env=T3CODE_DESKTOP_LAUNCHER_PATH=/app/bin/t3code
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: t3code
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 t3code-wrapper /app/bin/t3code
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.t3tools.t3code.desktop /app/share/applications/com.t3tools.t3code.desktop
       - install -Dm644 com.t3tools.t3code.metainfo.xml /app/share/metainfo/com.t3tools.t3code.metainfo.xml
       - install -Dm644 com.t3tools.t3code.png /app/share/icons/hicolor/512x512/apps/com.t3tools.t3code.png
@@ -41,21 +49,23 @@ modules:
         filename: t3code.deb
         only-arches:
           - x86_64
-        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.15/T3-Code-0.1.15-amd64.deb
-        sha256: d6c5b12b98dc79f6a57edf49f414c7d15167102da287bc256a0bf083e016bd85
-        size: 211759568
+        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.16/T3-Code-0.1.16-amd64.deb
+        sha256: fc49ad36be5d7d101bf8ef78ef0bb34ac64593d3222f21379a828e0f43a278ba
+        size: 226535544
       - type: extra-data
         filename: t3code.deb
         only-arches:
           - aarch64
-        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.15/T3-Code-0.1.15-arm64.deb
-        sha256: 13f618c30cb722161c55f60bd6f9ca8ed337320969214707fcd1e2b3cf7a697c
-        size: 200531316
+        url: https://github.com/pingdotgg/t3code/releases/download/v0.1.16/T3-Code-0.1.16-arm64.deb
+        sha256: 8d07e211d4c777689455994c23e0ec146b27d56ab443ed2c314d9d7436922492
+        size: 208919844
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: t3code-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.t3tools.t3code.desktop
       - type: file

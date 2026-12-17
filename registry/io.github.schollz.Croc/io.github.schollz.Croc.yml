@@ -28,16 +28,16 @@ modules:
         filename: croc.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/schollz/croc/releases/download/v11.7.2/croc_v11.7.2_Linux-64bit.tar.gz
-        sha256: dbd52fdb8095a6a3219fa68775209bf7c98a8531c6b463aadff553f7319e19a7
-        size: 13051246
+        url: https://github.com/schollz/croc/releases/download/v11.7.4/croc_v11.7.4_Linux-64bit.tar.gz
+        sha256: 087d794d48d69056a7e9e7103fa1e3fcb14a49380ba9a8825d5a68ed0bde5230
+        size: 13136091
       - type: extra-data
         filename: croc.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/schollz/croc/releases/download/v11.7.2/croc_v11.7.2_Linux-ARM64.tar.gz
-        sha256: b362b86bbaaa9f77b49597457dbb4ede47b74ceabdf6439b5eccaa684c3af0d4
-        size: 11781947
+        url: https://github.com/schollz/croc/releases/download/v11.7.4/croc_v11.7.4_Linux-ARM64.tar.gz
+        sha256: 822ceb691a3563f82506f7ad62875687d3d1feb786abff26e09d74fda72cd421
+        size: 11850827
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

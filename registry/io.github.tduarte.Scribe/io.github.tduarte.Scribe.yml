@@ -28,17 +28,20 @@ finish-args:
   # is how GStreamer's pulsesrc records, on PipeWire desktops through
   # pipewire-pulse.
   - --socket=pulseaudio
-  # FLATPARK_DROP: Recording works through the PulseAudio socket above: Scribe
-  # tries pipewiresrc first and falls back to pulsesrc and autoaudiosrc, and
-  # the direct PipeWire socket would also expose every camera and stream on
-  # the host (docs/packagers/permissions.md#the-pipewire-socket).
-  # - --filesystem=xdg-run/pipewire-0:ro
   # Downloading speech models on first run and when a new one is picked. The
   # models are kept in the app's own data directory.
   - --share=network
-  # No --filesystem: the shortcut comes from the GlobalShortcuts portal,
-  # typing into other apps from the RemoteDesktop portal, and models and
-  # history live under ~/.var/app/io.github.tduarte.Scribe.
+  # The recording indicator is a GNOME Shell extension that Scribe carries.
+  # Its preferences copy it into its own folder of the user's extensions, and
+  # only that folder (the rest of ~/.local/share stays out of reach), then ask
+  # GNOME Shell to turn it on or off through the same bus service the
+  # Extensions app uses. As upstream's manifest; ahead of the release that
+  # brings the feature, so the pin refresh picks it up working.
+  - --filesystem=xdg-data/gnome-shell/extensions/scribe-indicator@tduarte.github.io:create
+  - --talk-name=org.gnome.Shell.Extensions
+  # Otherwise no --filesystem: the shortcut comes from the GlobalShortcuts
+  # portal, typing into other apps from the RemoteDesktop portal, and models
+  # and history live under ~/.var/app/io.github.tduarte.Scribe.
 modules:
   - name: scribe
     buildsystem: simple
@@ -65,9 +68,9 @@ modules:
         filename: scribe-app.tar.xz
         only-arches:
           - x86_64
-        url: https://github.com/tduarte/Scribe/releases/download/v0.2.1/scribe-flatpark-x86_64.tar.xz
-        sha256: 42c4e8264129cdc41f72d9042750b80c46c339545852e0fd181dc51708294ab6
-        size: 33063820
+        url: https://github.com/tduarte/Scribe/releases/download/v0.3.0/scribe-flatpark-x86_64.tar.xz
+        sha256: 83fadd07b5d280909b837325c4708e81c969f4d7bb1c513c8c534a6f3d442881
+        size: 33087528
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

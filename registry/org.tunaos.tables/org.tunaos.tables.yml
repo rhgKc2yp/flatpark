@@ -26,15 +26,19 @@ modules:
       - glib-compile-schemas /app/share/glib-2.0/schemas/
       - install -Dm644 org.tunaos.tables.metainfo.xml /app/share/metainfo/org.tunaos.tables.metainfo.xml
       - install -Dm644 org.tunaos.tables.svg /app/share/icons/hicolor/scalable/apps/org.tunaos.tables.svg
+      # SearchProvider2 + D-Bus activation, as upstream ships them; without
+      # these in /app/share the shell never sees the provider (#1981).
+      - install -Dm644 org.tunaos.tables.search-provider.ini /app/share/gnome-shell/search-providers/org.tunaos.tables.search-provider.ini
+      - install -Dm644 org.tunaos.tables.service /app/share/dbus-1/services/org.tunaos.tables.service
     sources:
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: tables.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.127/tables-x86_64.tar.gz
-        sha256: dd77f4ad66e075219858da6f6b26d85ebbd8bb1da245fd60ad6501025af2bc62
-        size: 25879875
+        url: https://github.com/tuna-os/gtk-office-suite/releases/download/v2.1.135/tables-x86_64.tar.gz
+        sha256: 36276945352ba7b40521629c7bb6853f88ffa4e5f8c6458376465e9c88b5e3aa
+        size: 25937882
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
@@ -48,3 +52,7 @@ modules:
         path: org.tunaos.tables.metainfo.xml
       - type: file
         path: org.tunaos.tables.svg
+      - type: file
+        path: org.tunaos.tables.search-provider.ini
+      - type: file
+        path: org.tunaos.tables.service

@@ -55,9 +55,9 @@ modules:
         filename: paintdotjs.deb
         only-arches:
           - x86_64
-        url: https://github.com/LabyStudio/paintdotjs/releases/download/v2.5.2/paintdotjs-2.5.2-linux-amd64.deb
-        sha256: a59fd8285a47fba34c762be4ac2aff3ab77844147b984b690a99271f91537ee3
-        size: 121620576
+        url: https://github.com/LabyStudio/paintdotjs/releases/download/v2.5.5/paintdotjs-2.5.5-linux-amd64.deb
+        sha256: c45690a27564aeb2bb0bda01bec05fc87a68f67a9974179ef289a6e3e8f5322e
+        size: 121623024
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

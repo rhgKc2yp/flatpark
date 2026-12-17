@@ -30,6 +30,10 @@ finish-args:
   - --socket=fallback-x11
   # GPU-accelerated rendering.
   - --device=dri
+  # Voice chat with the remote agent: Chromium enumerates and captures the
+  # microphone over the PulseAudio socket (PipeWire serves it too); without
+  # the grant the app sees no audio-input devices at all.
+  - --socket=pulseaudio
   # Message notifications: the main process posts Electron notifications.
   - --talk-name=org.freedesktop.Notifications
   # Tray icon: the main process creates an Electron Tray.
@@ -74,9 +78,9 @@ modules:
         filename: hermes-light.AppImage
         only-arches:
           - x86_64
-        url: https://github.com/tunix/hermes-desktop-light/releases/download/hermes-desktop-v0.23.3/HermesLight-0.23.3-linux-x86_64.AppImage
-        sha256: c026db97dabc66781e9b342ae37d6b6e193dd71f802e683c92c243ad80a84e4b
-        size: 144044636
+        url: https://github.com/tunix/hermes-desktop-light/releases/download/hermes-desktop-v1.0.4/HermesLight-1.0.4-linux-x86_64.AppImage
+        sha256: 007ce763f6abe5bc0dde836d6210e15f5295fb5e8d3d83e4285787d015b19840
+        size: 138236784
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

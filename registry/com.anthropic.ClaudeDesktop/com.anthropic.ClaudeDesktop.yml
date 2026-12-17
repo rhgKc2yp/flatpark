@@ -36,6 +36,12 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   # Encrypt stored login credentials with the session keyring when present.
   - --talk-name=org.freedesktop.secrets
+  # Downloads, where the app saves without a dialog (several files at once go
+  # straight there). Without it those downloads silently do nothing, and a save
+  # through the dialog returns /run/flatpak/doc/<id>/<file>, which the app then
+  # offers as the next dialog's folder: the host file chooser can't find it and
+  # the download runs twice.
+  - --filesystem=xdg-download
   # git identity and settings for the Sdk's git. Read-only: `git config
   # --global` writes by rename, which a bind-mounted single file can't take
   # (EBUSY), and the sandbox shouldn't rewrite host config anyway.
@@ -54,6 +60,12 @@ finish-args:
   #   `flatpak override` (COWORK.md); the wrapper only loads cowork-shim.so
   #   when all three are present.
   # The core desktop app starts with its data under Flatpak's redirected HOME.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   # Cowork opt-in (COWORK.md): an LD_PRELOAD library and the script that runs
   # the app's own cowork-linux-helper on the host. Unused without the overrides.
@@ -73,7 +85,9 @@ modules:
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 claude-desktop-wrapper /app/bin/claude-desktop
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.anthropic.ClaudeDesktop.desktop /app/share/applications/com.anthropic.ClaudeDesktop.desktop
       - install -Dm644 com.anthropic.ClaudeDesktop.metainfo.xml /app/share/metainfo/com.anthropic.ClaudeDesktop.metainfo.xml
       - install -Dm644 com.anthropic.ClaudeDesktop.png /app/share/icons/hicolor/256x256/apps/com.anthropic.ClaudeDesktop.png
@@ -83,21 +97,23 @@ modules:
         filename: claude-desktop-amd64.deb
         only-arches:
           - x86_64
-        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_18.57950.1_amd64.deb
-        sha256: 839190aa9ffd687494aad6051a7b50aecf6d4718caae508849c22a45c6378088
-        size: 204624272
+        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_19.28495.1_amd64.deb
+        sha256: ee0369ee509df6869a6181ea3cf25d0815a8fb802899ab5951b262e468f5b011
+        size: 200155364
       - type: extra-data
         filename: claude-desktop-arm64.deb
         only-arches:
           - aarch64
-        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_18.57950.1_arm64.deb
-        sha256: ca6cedbe918728f41c120da8afdd3d790dfdfbcc3d7f29fd97858f8d4e954c3e
-        size: 196524340
+        url: https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_19.28495.1_arm64.deb
+        sha256: a86f623df99609d518b9bb9faa5b306c3af6e7f6aaf6708650a7d3ce5b52224b
+        size: 192245748
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: claude-desktop-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.anthropic.ClaudeDesktop.desktop
       - type: file

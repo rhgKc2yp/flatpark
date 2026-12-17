@@ -27,6 +27,17 @@ Developers who said no to a listing are recorded in
 
 | App | ID | Approval | Date |
 |-----|----|----------|------|
+| GNOME Extensions Store | `org.tunaos.ExtensionsStore` | Approved by construction — submitted and maintained by its own developer ([flatpark#2165](https://github.com/flatpark/flatpark/pull/2165)) | 2026-12-17 |
+| PM Light | `io.github.koval01.pm-light` | Approved by construction — submitted and maintained by its own developer ([flatpark#2170](https://github.com/flatpark/flatpark/pull/2170)) | 2026-12-16 |
+| Agents | `org.tunaos.Agents` | Approved by construction — submitted and maintained by its own developer ([flatpark#2152](https://github.com/flatpark/flatpark/pull/2152)) | 2026-12-16 |
+| Polyphony | `app.marchfields.Polyphony` | Approved by construction — submitted and maintained by its own developer ([flatpark#2128](https://github.com/flatpark/flatpark/pull/2128)) | 2026-12 |
+| Forge Runner | `dev.lukakuuhaku.ForgeRunner` | Approved by construction — submitted and maintained by its own developer ([flatpark#2144](https://github.com/flatpark/flatpark/pull/2144)) | 2026-12-15 |
+| Cherry | `tools.inane.cherry.electron` | [flatpark#2061](https://github.com/flatpark/flatpark/issues/2061) — inane-tools, the developer and repo owner: "I am the developer of Cherry, I would love to have it available from FlatPark. This issue should be treated as my approval." | 2026-12 |
+| ActionGrooveNC | `io.github.actionschnitzel.actiongroovenc` | [flatpark#2095](https://github.com/flatpark/flatpark/issues/2095) — actionschnitzel, the developer and repo owner, asked for the listing and publishes the release archive for packaging services like FlatPark | 2026-12 |
+| Rilfin | `io.github.robbsbro69.Rilfin` | [flatpark#2091](https://github.com/flatpark/flatpark/pull/2091) — the upstream developer opened the PR | 2026-12 |
+| Aerial Analytics Platform | `com.lambdasz.aerial-analytics-platform` | [flatpark#2040](https://github.com/flatpark/flatpark/pull/2040) — the upstream developer opened the PR | 2026-12 |
+| Stud | `io.github.catpieleaf.Stud` | [flatpark#1989](https://github.com/flatpark/flatpark/issues/1989) — the developer asked for the listing; they also publish Stud on Flathub (verified) | 2026-12 |
+| Bipe | `io.github.ricardo_pompeu.Bipe` | [ricardo-pompeu/bipe#6](https://github.com/ricardo-pompeu/bipe/pull/6) | 2026-12 |
 | GeoLibre | `app.geolibre.GeoLibre` | [opengeos/GeoLibre#696](https://github.com/opengeos/GeoLibre/issues/696) | 2026-06 |
 | Tabularis | `dev.tabularis.Tabularis` | [TabularisDB/tabularis#326](https://github.com/TabularisDB/tabularis/issues/326); upstream also merged FlatPark install docs ([tabularis#341](https://github.com/TabularisDB/tabularis/pull/341), [website#7](https://github.com/TabularisDB/website/pull/7)) | 2026-06 |
 | DiscordChatExporter | `me.tyrrrz.DiscordChatExporter` | [Tyrrrz/DiscordChatExporter#1562 (comment)](https://github.com/Tyrrrz/DiscordChatExporter/discussions/1562#discussioncomment-17532679) | 2026-06 |
@@ -136,6 +147,7 @@ Developers who said no to a listing are recorded in
 | TokenFlow | `io.github.siddheshgunjal.TokenFlow` | Repository owner Siddhesh Gunjal requested the FlatPark listing and badge in [flatpark#1760](https://github.com/flatpark/flatpark/issues/1760) | 2026-12-03 |
 | Boot Mate | `me.rueegger.bootmate` | Approved by construction — submitted and maintained by its own developer ([flatpark#1767](https://github.com/flatpark/flatpark/pull/1767)) | 2026-12 |
 | Parkland | `org.flatpark.Parkland` | Approved by construction — FlatPark's own app, developed in [flatpark/parkland](https://github.com/flatpark/parkland) by FlatPark's maintainer, who opened the PR adding it | 2026-12-04 |
+| Valent for TunaOS | `org.tunaos.valent` | Submitted and maintained by the fork's own developer, TunaOS ([flatpark#1852](https://github.com/flatpark/flatpark/pull/1852)); the fork's CI builds the FlatPark download itself ([tuna-os/valent `tuna-release.yml`](https://github.com/tuna-os/valent/blob/tuna/main/.github/workflows/tuna-release.yml)). Valent's original developer, Andy Holmes, has not been asked; the app id, metainfo and bug tracker are the fork's own, as with gnome-software-next | 2026-12-15 |
 | Belfalas | `io.github.Antux912012.Belfalas` | Approved by construction — submitted and maintained by its own developer ([flatpark#1778](https://github.com/flatpark/flatpark/pull/1778)) | 2026-12-04 |
 | Sundial | `app.sundial.Sundial` | Approved by construction — submitted and maintained by its own developer ([flatpark#1845](https://github.com/flatpark/flatpark/pull/1845)) | 2026-12-05 |
 | BedrockOnLinux | `io.github.wyze3306.BedrockOnLinux` | Approved by construction — submitted and maintained by its own developer ([flatpark#1867](https://github.com/flatpark/flatpark/pull/1867)) | 2026-12-06 |
@@ -143,3 +155,8 @@ Developers who said no to a listing are recorded in
 | rPGP | `app.rpgp.rPGP` | Approved by construction — submitted and maintained by its own developer ([flatpark#1891](https://github.com/flatpark/flatpark/pull/1891)) | 2026-12-07 |
 | Azzurro | `blue.azzurro.Azzurro` | Approved by construction — submitted and maintained by its own developer ([flatpark#1890](https://github.com/flatpark/flatpark/pull/1890)) | 2026-12-07 |
 | Scribe | `io.github.tduarte.Scribe` | Approved by construction — submitted and maintained by its own developer ([flatpark#1939](https://github.com/flatpark/flatpark/pull/1939)) | 2026-12-08 |
+| njMule | `io.github.njmule.njMule` | Approved by construction — submitted and maintained by its own developer ([flatpark#1978](https://github.com/flatpark/flatpark/pull/1978)) | 2026-12-10 |
+| FoxTerminal | `tech.orangefox.FoxTerminal` | Submitted and approved by its developer in [flatpark#1968](https://github.com/flatpark/flatpark/pull/1968) | 2026-12-10 |
+| Appseal | `io.github.tamikhui.Appseal` | Approved by construction — submitted and maintained by its own developer ([flatpark#1965](https://github.com/flatpark/flatpark/pull/1965)) | 2026-12-10 |
+| Depot | `io.github.jedace07.Depot` | Approved by construction — submitted and maintained by its own developer ([flatpark#1983](https://github.com/flatpark/flatpark/pull/1983)) | 2026-12-10 |
+| Stickler | `ng.tshia.Stickler` | Approved by construction — submitted and maintained by its own developer ([flatpark#1984](https://github.com/flatpark/flatpark/pull/1984)) | 2026-12-10 |

@@ -38,12 +38,20 @@ finish-args:
   # directory. Any other project directory is an opt-in; the metainfo has the
   # override.
   - --filesystem=~/OpenWork Chat:create
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: openwork
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 openwork-wrapper /app/bin/openwork
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.differentai.openwork.desktop /app/share/applications/com.differentai.openwork.desktop
       - install -Dm644 com.differentai.openwork.metainfo.xml /app/share/metainfo/com.differentai.openwork.metainfo.xml
       - install -Dm644 com.differentai.openwork.png /app/share/icons/hicolor/512x512/apps/com.differentai.openwork.png
@@ -53,14 +61,16 @@ modules:
         filename: openwork.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/different-ai/openwork/releases/download/v0.18.78/openwork-linux-x64-0.18.78.tar.gz
-        sha256: 1a14005c835a4b869a0ceae807b82a1a664daf7f07521353eff954af1962a686
-        size: 404460830
+        url: https://github.com/different-ai/openwork/releases/download/v0.18.81/openwork-linux-x64-0.18.81.tar.gz
+        sha256: 63fa93ea829b29a36c70e2de4a4f6824c14b9982b4a03bcbb7a4f9454f39943e
+        size: 410565269
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: openwork-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.differentai.openwork.desktop
       - type: file

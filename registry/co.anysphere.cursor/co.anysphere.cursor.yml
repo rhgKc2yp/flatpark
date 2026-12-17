@@ -1,5 +1,5 @@
 id: co.anysphere.cursor
-runtime: org.freedesktop.Platform
+runtime: org.freedesktop.Sdk
 runtime-version: "26.08"
 sdk: org.freedesktop.Sdk
 # Electron app: use the Electron base app, which ships zypak. zypak redirects
@@ -40,24 +40,26 @@ finish-args:
   # and git would have to agree on. Declared in flatpark.yml
   # policy.dangerous_permissions.
   - --filesystem=home
-  # Host command bridge: the wrapper generates a runtime PATH directory whose
-  # entries forward through flatpak-spawn --host, so the developer tools the
-  # integrated terminal and the agent shell out to — git, language toolchains,
-  # build and test runners — resolve to the user's own installs. The runtime
-  # ships bash and coreutils but no developer toolchain, and FlatPark neither
-  # bundles nor authenticates those CLIs. This is deliberately declared in
-  # flatpark.yml policy.dangerous_permissions and requires human review.
+  # Keep host forwarding for tools the sandbox does not provide.
   - --talk-name=org.freedesktop.Flatpak
   # Strip a leaked ELECTRON_RUN_AS_NODE from the sandbox env so the editor — and
   # zypak's spawned child/zygote processes, which the wrapper's own `unset`
   # cannot reach — never start as plain Node.
   - --unset-env=ELECTRON_RUN_AS_NODE
+  # App-local tools installed with mise are available to child processes.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: cursor
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 cursor-wrapper /app/bin/cursor
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm755 cursor-host-shim /app/lib/cursor/cursor-host-shim
       - install -Dm755 cursor-setup-host-bin /app/lib/cursor/cursor-setup-host-bin
       - install -Dm644 co.anysphere.cursor.desktop /app/share/applications/co.anysphere.cursor.desktop
@@ -71,21 +73,23 @@ modules:
         filename: cursor.deb
         only-arches:
           - x86_64
-        url: https://downloads.cursor.com/production/a8bfc87b85413db79ee7568771c0de26b85f5150/linux/x64/deb/amd64/deb/cursor_3.33.38_amd64.deb
-        sha256: e033b435e9b7e89fb72bada31112166d2c7236bab5ff000c42ff006b7b828b23
-        size: 224614404
+        url: https://downloads.cursor.com/production/212f328bc5d0111a7380463c78912885b648b440/linux/x64/deb/amd64/deb/cursor_3.35.4_amd64.deb
+        sha256: 2262b4d8ca8635b482eb952d1ce113e3ee4aa535bf41ecdbc2a1e1f8bd9ff2cd
+        size: 192177384
       - type: extra-data
         filename: cursor.deb
         only-arches:
           - aarch64
-        url: https://downloads.cursor.com/production/a8bfc87b85413db79ee7568771c0de26b85f5150/linux/arm64/deb/arm64/deb/cursor_3.33.38_arm64.deb
-        sha256: 37bae1f6358efb4170fa82cbdfa966ea1ea144cc44a686e4ef41b8e541a92607
-        size: 197232460
+        url: https://downloads.cursor.com/production/212f328bc5d0111a7380463c78912885b648b440/linux/arm64/deb/arm64/deb/cursor_3.35.4_arm64.deb
+        sha256: 8453878c51c04c7cd98f4bda1ecf59bffc3bac02860b973ffe2a693709167c48
+        size: 166666036
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: cursor-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: cursor-host-shim
       - type: file

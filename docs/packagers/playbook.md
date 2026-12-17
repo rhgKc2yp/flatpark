@@ -27,7 +27,8 @@ their own yet. Where this page and a linked page disagree, the linked page wins.
    or upstream messages ([step 6](#6-tell-upstream)).
 5. **When workarounds start stacking, stop.** If a package needs a second or
    third workaround to run, report what you found and let the maintainer
-   decide; don't keep adding them.
+   decide; don't keep adding them. The same goes for upkeep you can see
+   before starting ([maintenance cost](can-it-be-packaged.md#maintenance-cost)).
 6. **De-list on request, no argument.** If upstream says "please don't," remove
    it right away, record it in [de-listed apps](../reference/delisted.md), and
    don't re-post.
@@ -56,8 +57,9 @@ scan, comment `/claim <App>` or `/claim <#>`
 ## 2. Check it can be packaged
 
 [Can it be packaged?](can-it-be-packaged.md): the official download, what
-works in the sandbox, Flathub overlap, the app id. Record what you found; the
-PR and any upstream message use it.
+works in the sandbox, Flathub overlap, the app id, the upkeep
+([maintenance cost](can-it-be-packaged.md#maintenance-cost)). Record what you
+found; the PR and any upstream message use it.
 
 ## 3. Package
 
@@ -73,10 +75,11 @@ problems are in [common problems](solutions/README.md). In particular:
 - **Stack recipes and known problems** → [common problems](solutions/README.md),
   and the checklist for the app's stack in [by stack](solutions/by-stack.md).
 - **metainfo** → [what a package is](basics.md#the-metainfo-and-the-version).
-- **Screenshots are part of the package, not an extra.** Look on the official
-  website and the upstream README before writing the metainfo, and check what
-  you find against [what fits](basics.md#the-metainfo-and-the-version). If
-  nothing does, keep a screenshot from step 4 and commit it in the app's
+- **Screenshots are part of the package, not an extra.** Look for official
+  images first (website, upstream README, store listings) before writing the
+  metainfo: another platform's screenshots and promotional images count
+  ([what fits](basics.md#the-metainfo-and-the-version)). Only if upstream
+  publishes none, keep a screenshot from step 4 and commit it in the app's
   registry directory.
 
 ## 4. Test / verify — every run, no exceptions

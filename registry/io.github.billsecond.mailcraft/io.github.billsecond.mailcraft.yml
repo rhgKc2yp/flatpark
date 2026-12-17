@@ -42,16 +42,16 @@ modules:
         filename: mailcraft.tar.gz
         only-arches:
           - x86_64
-        url: https://github.com/UCSLabs/mailcraft/releases/download/v0.17.0/mailcraft-0.17.0-linux-x86_64.tar.gz
-        sha256: e0befd3657a39efaa645e010479a0bb97ce95de56b8e944702b8262c55789d6c
-        size: 53288453
+        url: https://github.com/UCSLabs/mailcraft/releases/download/v0.18.0/mailcraft-0.18.0-linux-x86_64.tar.gz
+        sha256: d2330f50b41c6a86dd2c4fad7f422b3bc2dd233a89122213e8735b27c33e0a70
+        size: 54708479
       - type: extra-data
         filename: mailcraft.tar.gz
         only-arches:
           - aarch64
-        url: https://github.com/UCSLabs/mailcraft/releases/download/v0.17.0/mailcraft-0.17.0-linux-aarch64.tar.gz
-        sha256: 4f7cfff53ce6d6149b8e64b9ba4ea24a22508ef860bea7eefde4a238a7ecb65e
-        size: 50219835
+        url: https://github.com/UCSLabs/mailcraft/releases/download/v0.18.0/mailcraft-0.18.0-linux-aarch64.tar.gz
+        sha256: 96486382aef08d1749c753c3205d249101b8fd94059f947ffb95b12c382c9133
+        size: 51499132
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh

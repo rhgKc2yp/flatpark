@@ -20,6 +20,11 @@ finish-args:
   # Voice calls: playback, microphone and per-application audio all go through
   # the PulseAudio socket. Screen sharing through the portal needs no grant.
   - --socket=pulseaudio
+  # The PulseAudio cookie, read-only. cpal's pure-Rust Pulse client looks for
+  # it only at ~/.config/pulse/cookie, which Flatpak's own XDG_CONFIG_HOME
+  # hides; without it authentication fails and voice falls back to ALSA. As
+  # upstream's manifest.
+  - --filesystem=xdg-config/pulse:ro
   # The Discord login is kept in the Secret Service; kwalletd is for KDE
   # sessions where KWallet answers instead, so the login isn't left in a file.
   - --talk-name=org.freedesktop.secrets
@@ -49,9 +54,9 @@ modules:
         filename: serein.deb
         only-arches:
           - x86_64
-        url: https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261208.122/serein-v1.0.0-nightly.20261208.122-Linux-ubuntu-26.04-serein_1.0.0.nightly.20261208.122-1_amd64.deb
-        sha256: 19c4d43e360c8a7e0b0219959140e617ad854b4c8b7916bed016324b74799763
-        size: 58571284
+        url: https://github.com/ViceVerse-cz/Serein/releases/download/v1.0.0-nightly.20261215.131/serein-v1.0.0-nightly.20261215.131-Linux-ubuntu-26.04-serein_1.0.0.nightly.20261215.131-1_amd64.deb
+        sha256: 9099c9ac0f9477fade4d07485f56a6fbb1c391af6fec15987f94d03fec875002
+        size: 58731900
       # END MANAGED EXTRA-DATA
       # Serein's "Entire X11 screen" capture builds a GStreamer `ximagesrc`
       # element, which the GNOME runtime does not ship. The plugin comes from

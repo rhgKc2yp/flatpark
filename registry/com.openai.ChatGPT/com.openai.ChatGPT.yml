@@ -65,12 +65,20 @@ finish-args:
   # Chat, sign-in and the bundled Codex tooling work with the app's own data
   # under Flatpak's redirected HOME; the metainfo documents the per-directory
   # overrides for working on projects.
+  # mise tools installed for this app take precedence over the SDK's tools.
+  - --env=PATH=/app/lib/flatpark-mise/bin:/var/data/mise/shims:/app/bin:/usr/bin
+add-extensions:
+  org.flatpark.Mise:
+    directory: lib/flatpark-mise
+    version: '1'
 modules:
   - name: chatgpt
     buildsystem: simple
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - mkdir -p /app/lib/flatpark-mise
       - install -Dm755 chatgpt-wrapper /app/bin/chatgpt
+      - install -Dm755 sdk-extension-launcher.sh /app/bin/flatpark-sdk-extension-launcher
       - install -Dm644 com.openai.ChatGPT.desktop /app/share/applications/com.openai.ChatGPT.desktop
       - install -Dm644 com.openai.ChatGPT.metainfo.xml /app/share/metainfo/com.openai.ChatGPT.metainfo.xml
       - install -Dm644 com.openai.ChatGPT.png /app/share/icons/hicolor/512x512/apps/com.openai.ChatGPT.png
@@ -80,21 +88,23 @@ modules:
         filename: chatgpt.deb
         only-arches:
           - x86_64
-        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1204.51411_amd64.deb
-        sha256: cdff488cc528d4ddcf74356d5a809ddd139e8e8d8b7f4cce3e309a439c553871
-        size: 508976438
+        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1212.42035_amd64.deb
+        sha256: fd244a5d0ca4da1b451b78ef310871e44960d15e5c05b4ba12a6adfc081c964f
+        size: 534551950
       - type: extra-data
         filename: chatgpt.deb
         only-arches:
           - aarch64
-        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1204.51411_arm64.deb
-        sha256: c81cfc61fba6479d9747f2d942c910f9a00771b1eb72f6034b661cfc06c75305
-        size: 495537518
+        url: https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_26.1212.42035_arm64.deb
+        sha256: 8bc0ba9be59676b2393be3ab9261e293a1af63976dbaca3a4d00d9a930133ba1
+        size: 518177818
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file
         path: chatgpt-wrapper
+      - type: file
+        path: ../_shared/sdk-extension-launcher.sh
       - type: file
         path: com.openai.ChatGPT.desktop
       - type: file

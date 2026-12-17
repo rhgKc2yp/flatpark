@@ -82,9 +82,9 @@ modules:
         filename: genoffice.deb
         only-arches:
           - x86_64
-        url: https://github.com/genspark-ai/genoffice/releases/download/v0.14.625/genoffice_0.14.625_amd64.deb
-        sha256: cd9555efd42d67a45448be023c3b5f08a43f4e2ada88d1c77fca0e8fc625e36d
-        size: 168108736
+        url: https://github.com/genspark-ai/genoffice/releases/download/v0.14.953/genoffice_0.14.953_amd64.deb
+        sha256: 85772c3021e65978f78df62b80a0829a6c92ce2af630db2c9278f787960c3e18
+        size: 169391000
       # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
