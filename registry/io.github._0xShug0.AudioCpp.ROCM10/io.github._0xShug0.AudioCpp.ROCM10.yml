@@ -23,6 +23,7 @@ modules:
       - install -Dm644 io.github._0xShug0.AudioCpp.ROCM10.metainfo.xml /app/share/metainfo/io.github._0xShug0.AudioCpp.ROCM10.metainfo.xml
       - install -Dm644 io.github._0xShug0.AudioCpp.ROCM10.svg /app/share/icons/hicolor/scalable/apps/io.github._0xShug0.AudioCpp.ROCM10.svg
     sources:
+      # Keep the AMD runtime and all GPU kernels on one ROCm 10.0.x version.
       # BEGIN MANAGED EXTRA-DATA
       - type: extra-data
         filename: audio.tar.gz
@@ -31,8 +32,6 @@ modules:
         url: https://github.com/0xShug0/audio.cpp/releases/download/v0.9.9/audio-v0.9.9-bin-ubuntu-x64-rocm10.0.0-test.tar.gz
         sha256: b6b0010362a2aa9f58429d6b4f40165c5f19a1dda840eb681e89a1307f2deedc
         size: 718202405
-      # END MANAGED EXTRA-DATA
-      # Fixed AMD ROCm 10.0.0 runtime and kernels for the upstream GPU targets.
       - type: extra-data
         filename: rocm-core.whl
         only-arches: [x86_64]
@@ -183,6 +182,7 @@ modules:
         url: https://stable.repo.amd.com/rocm/whl-next/rocm-sdk-device-gfx950/rocm_sdk_device_gfx950-10.0.0-py3-none-linux_x86_64.whl
         sha256: 01604bedb4acec867e7bbc18c4580ed15aa056fc6b151d976746a43305a8a09e
         size: 703892423
+      # END MANAGED EXTRA-DATA
       - type: file
         path: apply_extra.sh
       - type: file

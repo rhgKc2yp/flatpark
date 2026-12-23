@@ -6,4 +6,5 @@ jq -e '
   | if ($assets | length) != 1 then error("expected one ROCm 10 test Linux asset") else
     {version: (.tag_name | ltrimstr("v")), releaseDate: .published_at[0:10],
       sources: [{filename: "audio.tar.gz", arch: "x86_64", url: $assets[0].browser_download_url}]}
-    end' <<<"$release"
+    end' <<<"$release" |
+    python3 ../../scripts/lib/resolve-rocm.py io.github._0xShug0.AudioCpp.ROCM10.yml

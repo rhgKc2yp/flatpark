@@ -19,4 +19,5 @@ jq -e '
     | if ($assets | length) != 1 then error("expected exactly one Linux ROCm 10.0 asset") else
       {version: .tag_name, releaseDate: .published_at[0:10],
        sources: [{filename: "llama.tar.gz", arch: "x86_64", url: $assets[0].browser_download_url}]}
-      end' <<<"$release"
+      end' <<<"$release" |
+    python3 ../../scripts/lib/resolve-rocm.py io.github.ggml_org.LlamaCpp.ROCM10.yml
