@@ -228,18 +228,39 @@ before the PR. Each item links to the page that explains it.
 
 ### Python
 
-- Python apps run on the runtime's Python (GNOME carries it with PyGObject).
-  Each wheel the runtime lacks is a [bundled download](../basics.md#bundled-downloads)
-  per arch, unpacked by `apply_extra` into a directory the launcher puts on
-  `PYTHONPATH`. A native wheel is built for one Python (`cp314`): have
-  `apply_extra` fail when the runtime's Python differs, so a runtime bump
-  can't ship a broken import
-  ([Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh)).
-- Every transitive dependency needs a wheel for each arch and that Python; one
-  that has only an sdist would have to be built, which is the
-  [maintenance cost](../can-it-be-packaged.md#maintenance-cost) to stop on.
-- PyQt and PySide must match the runtime's Python and Qt: on `org.kde.Platform`
-  check both versions against the wheel before starting.
+- Python apps normally run on `org.gnome.Platform` 51, which carries Python
+  3.14 and PyGObject. Use the runtime's bindings for GTK apps.
+- Read upstream's Linux requirements and resolve the transitive dependencies
+  missing from the payload and runtime. Each missing wheel is a
+  [bundled download](../basics.md#bundled-downloads) per arch, unpacked
+  offline by `apply_extra` into a directory the launcher puts on
+  `PYTHONPATH`. Have `resolve-update.sh` select non-yanked wheels from PyPI
+  using upstream's pinned versions or tested release lines, with URL, SHA-256
+  and size.
+- Select wheels for the runtime's Python and arch: `py3-none-any` for pure
+  Python where available, compatible `abi3` or `cp314-cp314` and manylinux
+  tags for native extensions. Have `apply_extra` check the Python ABI and
+  import the native modules, so a runtime bump can't ship a broken import.
+  Check the wheel's `.data` and `.pth` entries before simply unpacking it.
+  For a single missing native wheel, see
+  [Immurok Settings](../../../registry/com.immurok.Settings/apply_extra.sh):
+  it pins dbus-fast for x86_64 and aarch64 and checks the runtime's Python ABI.
+  For multiple wheels pinned by upstream, see
+  [Androidbox](../../../registry/dev.wolklaw.Androidbox/resolve-update.sh):
+  it follows the release's requirements and checks imports in
+  [apply_extra](../../../registry/dev.wolklaw.Androidbox/apply_extra.sh).
+- Follow the [maintenance cost](../can-it-be-packaged.md#maintenance-cost)
+  check before packaging, including its stop-and-ask rule for pins that move
+  by hand together or dependencies that would have to be built.
+- PySide6 wheels carry Qt, so GNOME 51 can run them without KDE if the native
+  dependencies are covered. Pin PySide6 Essentials, Addons (if needed) and
+  Shiboken6 together; for PyQt6, check PyQt6-Qt6 and PyQt6-sip against the
+  binding's requirements. Check Qt platform plugins and Wayland/X11 startup.
+  If using the runtime's Qt on `org.kde.Platform`, check both Python and Qt
+  compatibility; do not mix the two Qt stacks.
+  For manually coupled Qt wheels alongside independently updated pure-Python
+  dependencies, see
+  [Dangerzone](../../../registry/press.freedom.dangerzone/press.freedom.dangerzone.yml).
 - Wheels that only carry native libraries (AMD's ROCm SDK) keep their
   relative layout under `/app/extra`, and the launcher adds their library
   directories to `LD_LIBRARY_PATH`
