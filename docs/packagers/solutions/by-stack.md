@@ -228,8 +228,8 @@ before the PR. Each item links to the page that explains it.
 
 ### Python
 
-- Python apps normally run on `org.gnome.Platform` 51, which carries Python
-  3.14 and PyGObject. Use the runtime's bindings for GTK apps.
+- Python apps normally run on `org.gnome.Platform` , which carries Python
+   and PyGObject. Use the runtime's bindings for GTK apps.
 - Read upstream's Linux requirements and resolve the transitive dependencies
   missing from the payload and runtime. Each missing wheel is a
   [bundled download](../basics.md#bundled-downloads) per arch, unpacked
@@ -252,7 +252,7 @@ before the PR. Each item links to the page that explains it.
 - Follow the [maintenance cost](../can-it-be-packaged.md#maintenance-cost)
   check before packaging, including its stop-and-ask rule for pins that move
   by hand together or dependencies that would have to be built.
-- PySide6 wheels carry Qt, so GNOME 51 can run them without KDE if the native
+- PySide6 wheels carry Qt, so GNOME can run them without KDE if the native
   dependencies are covered. Pin PySide6 Essentials, Addons (if needed) and
   Shiboken6 together; for PyQt6, check PyQt6-Qt6 and PyQt6-sip against the
   binding's requirements. Check Qt platform plugins and Wayland/X11 startup.
