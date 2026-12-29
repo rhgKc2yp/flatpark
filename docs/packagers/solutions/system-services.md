@@ -28,16 +28,18 @@ This is not compositor-specific; the same build behaves the same everywhere.
 
 ### Saved passwords and keyrings
 
+- For a [developer PR submitting their own app](../../developers/your-app.md#getting-your-app-listed),
+  test the Secret portal for its own credentials as required by the listing
+  rules. Switching the backend for an already listed app can make saved
+  credentials unreadable.
 - **Secret Service** (`org.freedesktop.secrets`, served by GNOME Keyring or
-  KWallet) is how sandboxed apps store secrets: `--talk-name=org.freedesktop.secrets`.
+  KWallet) gives apps direct keyring access through `--talk-name=org.freedesktop.secrets`.
   It isn't scoped to the app: GNOME Keyring gives any client every item in an
   unlocked collection, so the app page marks the grant (and
-  `org.kde.kwalletd5`/`6`) with a warning. Keep it when the app saves logins:
-  without it, Electron and libsecret fall back to plain text on disk, which is
-  worse. An app that stores secrets through the Secret portal
-  (`org.freedesktop.portal.Secret`, libsecret's file backend) needs no grant and
-  gets a store of its own; when it saves and reloads a login without the grant
-  (`flatpak run --no-talk-name=org.freedesktop.secrets <app-id>`), drop it.
+  `org.kde.kwalletd5`/`6`) with a warning. Keep an existing grant if the app still
+  needs it to load saved logins or avoid a weak storage fallback.
+  The Secret portal (`org.freedesktop.portal.Secret`) supplies a
+  per-app secret to enable encrypted storage, such as libsecret's file backend.
 - **Electron and Chromium on an unrecognised desktop** (Hyprland, Sway, …):
   `safeStorage` picks its backend from `XDG_CURRENT_DESKTOP`, falls back to
   plain text, and reports "Encryption is not available", so saving a password

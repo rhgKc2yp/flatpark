@@ -135,6 +135,27 @@ be checked, record that limitation and leave an existing grant in place.
 Once the test passes, remove the grant and repeat the event on a local build
 without it.
 
+### Credentials through the Secret portal
+
+For a developer's PR to list their own app that saves credentials in a
+keyring, use a fresh profile and a disposable credential. Start the monitor
+before launch and check for the app's `RetrieveSecret` call:
+
+```sh
+dbus-monitor --session --profile \
+  "type='method_call',interface='org.freedesktop.portal.Secret',member='RetrieveSecret'"
+
+flatpak run --no-talk-name=org.freedesktop.secrets \
+  --no-talk-name=org.kde.kwalletd --no-talk-name=org.kde.kwalletd5 \
+  --no-talk-name=org.kde.kwalletd6 <app-id>
+```
+
+Save and reload the credential after fully quitting and relaunching with the
+same restrictions. Check that the app does not fall back to plaintext or a
+fixed key. A portal call alone does not establish that the credential uses
+the portal-backed store. Record an unavailable backend or an untested
+credential flow in the PR and verify on a working desktop before merging.
+
 ### Data survives a restart
 
 1. Start the app and change something it keeps: a setting, a note, a login.
@@ -142,7 +163,8 @@ without it.
 3. Repeat from a **fresh first run** with no `~/.var/app/<app-id>` and no
    granted dotdir on the host: `:create` and `--persist` behave differently
    when the folder doesn't exist yet.
-4. For an Electron or Chromium app that keeps a login, repeat on a KDE session
+4. For an Electron or Chromium app that uses a direct keyring and keeps a login,
+   repeat on a KDE session
    too, or check `flatpak info --show-permissions <app-id>`: `org.kde.kwalletd5`
    and `org.kde.kwalletd6` must sit beside `org.freedesktop.secrets`. Chromium
    picks KWallet on KDE, and without the grant the login is lost on quit
@@ -241,8 +263,9 @@ would use:
   hardware, Flatpak version and result. If the
   optional override was not tested, say so; don't claim it works
   ([USB and input devices](../packagers/permissions.md#usb-and-input-devices)).
-- **Saved passwords:** check an item was created over Secret Service, and delete
-  test items afterwards.
+- **Saved passwords:** follow the [Secret portal test](#credentials-through-the-secret-portal)
+  for developer-submitted listings. For direct Secret Service storage, check
+  that an item was created and delete the test item afterwards.
 - **Helpers the app shells out to** (`ffmpeg`, `gs`, `git`): run the feature
   that uses them. An app that only checks a command exists reports it
   available even when it can't run.

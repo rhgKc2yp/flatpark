@@ -218,6 +218,10 @@ artifact provenance tier (1/2/3).
   when a package adds or removes `--talk-name=org.freedesktop.Notifications`.
   For a retained grant, record why direct access is needed or what prevented
   verification.
+- **Secret portal in developer PRs:** when developers submit their own app for
+  listing and it stores its own credentials in a keyring, require
+  [Secret portal test results](testing-playbook.md#credentials-through-the-secret-portal)
+  and reject direct Secret Service or KWallet grants for that storage.
 - **Development tools on the Sdk:** an IDE, editor or coding agent whose
   features run git or a toolchain should be on the Sdk matching its Platform,
   with read-only git config and `--socket=ssh-auth`, not bundling git and not
